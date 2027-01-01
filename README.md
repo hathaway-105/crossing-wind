@@ -40,5 +40,8 @@
 
 新的效果種類要在 `public/engine.js` 的 `ops` 與 `opText` 各加一項。
 
+## 新手教學
+流程與文案都在 `public/tutorial.js`。教學使用基礎卡組的卡片，改動這些卡的數值後，請重新執行 `python3 test/tutorial.py`。
+
 ## 測試
 `npm test` 會跑自動對戰與雙人連線測試。

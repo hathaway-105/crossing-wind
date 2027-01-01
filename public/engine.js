@@ -77,10 +77,11 @@ export const match=(c,f={})=>(!f.attr||c.attr===f.attr)&&(!f.field||c.name.inclu
 function rngOf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 export class Game{
-  constructor(db,decks,names=['玩家 1','玩家 2'],seed=Math.random()*2**31){
+  constructor(db,decks,names=['玩家 1','玩家 2'],seed=Math.random()*2**31,rig=null){
+    this.rig=rig; // 教學用：固定先攻、牌序與生命，並略過更換手牌
     this.db=db;this.rng=rngOf(seed);this.uid=1;this.ev=[];this.queue=[];this.turn=0;this.winner=null;this.reason='';this.phase='setup';this.log=[];
-    this.first=this.rng()<.5?0:1;this.active=this.first;
-    this.P=decks.map((d,i)=>({name:names[i],life:RULE.life,cap:0,cost:0,hand:[],deck:this.shuffle(d.main.map(c=>this.mk(c,i))),extra:d.extra.map(c=>this.mk(c,i)),grave:[],chars:Array(6).fill(null),ex:Array(3).fill(null),skills:Array(4).fill(null),exUsed:false}));
+    this.first=rig?rig.first:this.rng()<.5?0:1;this.active=this.first;
+    this.P=decks.map((d,i)=>({name:names[i],life:rig?rig.life[i]:RULE.life,cap:0,cost:0,hand:[],deck:rig?d.main.map(c=>this.mk(c,i)).reverse():this.shuffle(d.main.map(c=>this.mk(c,i))),extra:d.extra.map(c=>this.mk(c,i)),grave:[],chars:Array(6).fill(null),ex:Array(3).fill(null),skills:Array(4).fill(null),exUsed:false}));
     this.pending=null;this.gen=this.run();this.step();
   }
   get over(){return this.winner!==null}
@@ -171,7 +172,7 @@ export class Game{
   draw(p,n){for(let i=0;i<n&&!this.over;i++){const u=this.P[p].deck.pop();if(!u)return this.end(1-p,`${this.P[p].name} 的牌組已空`);this.P[p].hand.push(u);this.emit('draw',{p,uid:u.uid,cid:u.cid,priv:p})}}
   *run(){
     this.draw(this.first,5);this.draw(1-this.first,6);
-    for(const p of[this.first,1-this.first]){
+    if(!this.rig)for(const p of[this.first,1-this.first]){
       const P=this.P[p],a=yield*this.ask(p,'mulligan',{options:P.hand.map(u=>u.uid),min:0,max:P.hand.length,prompt:'選擇要更換的手牌'});
       if(a.length){P.deck.push(...P.hand.filter(u=>a.includes(u.uid)));P.hand=P.hand.filter(u=>!a.includes(u.uid));this.shuffle(P.deck);this.draw(p,a.length)}
     }

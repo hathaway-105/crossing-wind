@@ -1,5 +1,6 @@
 import{Game,aiMove,checkDeck,cardText,traits,KW,KIND,ATTR,RULE,kwText}from'./engine.js';
 import*as FX from'./fx.js';
+import{STEPS,DONE,setup}from'./tutorial.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),store={get(k,d){try{return JSON.parse(localStorage['cw_'+k])??d}catch{return d}},set(k,v){try{localStorage['cw_'+k]=JSON.stringify(v)}catch{}}};
 const load=f=>fetch('cards/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
 const index=await load('index.json'),db=Object.fromEntries((await Promise.all(index.packs.map(load))).flat().map(c=>[c.id,c])),starters=await load('decks.json');
@@ -39,7 +40,7 @@ function sndLabel(){for(const b of document.querySelectorAll('.snd'))b.textConte
 $('toRule').onclick=()=>modal(`<h2>玩法</h2><div class="full" style="max-width:640px"><p><strong>目標</strong>　先把對手的 30 點生命降到 0。牌組抽空時必須抽牌也會落敗。</p><p><strong>費用</strong>　自己的每回合上限 +1 並補滿，最高 20 點。沒用完的可以在對手回合支付反擊卡。</p><p><strong>屬性</strong>　紅克黃、黃克綠、綠克藍、藍克紅。克制時戰鬥傷害 +1，被克制時 -1。</p><p><strong>守備</strong>　橫放的角色受到的戰鬥傷害減半，但不能攻擊或主動發動效果。</p><p><strong>攻擊</strong>　對手場上有角色時，要先處理角色；「奇襲」可以無視。只有攻擊方造成傷害，「格鬥」除外。</p><p><strong>額外召喚</strong>　每回合 1 次，把額外角色疊在符合條件的角色上，再移到額外區。</p><p><strong>操作</strong>　亮起的卡可以使用。點手牌選擇召喚方式，再點空格；戰鬥階段先點自己的角色，再點目標。</p>${Object.keys(KW).map(k=>`<p><strong>${KW[k]}</strong>　${KWD[k]}</p>`).join('')}</div>`);
 /* ---------- 對戰來源：本機或伺服器 ---------- */
 let V=null,send=null,mode=null,busy=false,Q=[],sel=null,picks=[],deadline=0,span=1;
-function begin(){V=null;Q=[];busy=false;sel=null;picks=[];epoch++;$('log').textContent='';$('board').textContent='';$('myHand').textContent='';$('opHand').textContent='';$('timer').style.visibility=mode==='net'?'':'hidden';$('detail').innerHTML='<p class="meta">把游標移到卡片上，可以查看完整效果。</p>';hideModal();show('duel')}
+function begin(){idlers=[];V=null;Q=[];busy=false;sel=null;picks=[];epoch++;$('log').textContent='';$('board').textContent='';$('myHand').textContent='';$('opHand').textContent='';$('timer').style.visibility=mode==='net'?'':'hidden';$('detail').innerHTML='<p class="meta">把游標移到卡片上，可以查看完整效果。</p>';hideModal();show('duel')}
 let epoch=0;
 $('solo').onclick=()=>{
   const d=getDeck(+$('deckSel').value),e=checkDeck(db,d);if(e)return modal(`<h2>這副牌組還不能使用</h2><p>${esc(e)}</p>`);
@@ -47,6 +48,33 @@ $('solo').onclick=()=>{
   const ok=!checkDeck(db,o)?o:base[0],G=new Game(db,[d,ok],[$('nick').value.trim()||'旅人','電腦・'+ok.name.replace('（基礎）','')]);
   const pump=()=>{if(my!==epoch)return;const ev=G.take();recv(G.view(0),G.events(ev,0));if(!G.over&&G.pending.player===1)idle(()=>{if(my!==epoch||G.over)return;setTimeout(()=>{if(my!==epoch||G.over||G.pending?.player!==1)return;let a=aiMove(G,1);if(G.submit(1,a))G.timeout();pump()},G.pending.kind==='mulligan'?100:420)})};
   send=m=>{if(m.t==='surrender')G.surrender(0);else{const e=G.submit(0,m.a);if(e)return toast(e)}pump()};pump()};
+/* ---------- 新手教學 ---------- */
+let tut=null;const tutLabel=()=>$('tutor').textContent=store.get('tut',0)?'新手教學':'第一次玩？從新手教學開始';tutLabel();
+function endTut(){tut=null;$('coach').hidden=true;$('log').hidden=false;$('ring').hidden=true;$('bQuit').textContent='投降';$('duel').classList.remove('tut')}
+$('tutor').onclick=()=>{
+  mode='tut';begin();const my=epoch,T=setup(db),G=new Game(db,T.decks,T.names,1,T.rig),named=(a,n)=>a.find(u=>u&&db[u.cid].name.includes(n))?.uid;
+  const X=p=>({hand:n=>named(G.P[p].hand,n),my:n=>named(G.units(p),n),op:n=>named(G.units(1-p),n),extra:n=>named(G.P[p].extra,n)}),me=X(0);
+  const pump=()=>{if(my===epoch)recv(G.view(0),G.events(G.take(),0))};
+  tut={i:0,x:me,step:()=>STEPS[tut.i],ok:a=>!!tut.step()?.want?.(a,me)};$('bQuit').textContent='離開教學';$('log').hidden=true;$('duel').classList.add('tut');
+  const go=()=>{if(my!==epoch||!tut)return;const s=tut.step(),c=$('coach');if(!s)return;
+    if(s.opp){c.hidden=true;let k=0;const play=()=>{if(my!==epoch)return;if(k>=s.opp.length){tut.i++;return idle(go)}const e=G.submit(1,s.opp[k++](X(1)));if(e)console.error('教學流程錯誤',tut.i,e);pump();idle(()=>setTimeout(play,350))};return play()}
+    const all=STEPS.filter(x=>!x.opp);c.hidden=false;c.innerHTML=`<small>${all.indexOf(s)+1}／${all.length}</small><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>${s.next?'<button class="big" data-next>下一步</button>':''}`;c.scrollTop=0;
+    c.querySelector('[data-next]')?.addEventListener('click',()=>{FX.sound('click');tut.i++;go()})};
+  send=m=>{if(m.t==='surrender')return;const e=G.submit(0,m.a);if(e)return toast(e);tut.i++;$('coach').hidden=true;pump();idle(go)};pump();idle(go)};
+/* 依照目前操作進度，框出下一個要點的位置 */
+setInterval(()=>{
+  const R=$('ring'),s=tut?.step();let e=null;
+  if(s&&!busy&&!$('coach').hidden&&!$('duel').hidden){
+    const r=s.ring||{},H=n=>$('myHand').querySelector(`[data-h="${tut.x.hand(n)}"]`),U=u=>u&&el(u),md=!$('modal').hidden,popB=!$('pop').hidden&&r.pop&&[...$('pop').children].find(b=>b.textContent===r.pop);
+    if(r.el)e=$(r.el.slice(1));
+    else if(popB)e=popB;
+    else if(sel?.step==='slot')e=$('board').querySelector('.cell.pick');
+    else if(r.hand)e=H(r.hand);else if(r.my)e=U(tut.x.my(r.my));else if(r.op)e=U(tut.x.op(r.op));
+    else if(r.attack)e=sel?(r.target==='face'?$('opBar'):U(tut.x.op(r.target))):U(tut.x.my(r.attack));
+    else if(r.extra)e=sel?.step==='base'?U(tut.x.my(r.base)):md?$('modal').querySelector(`[data-e="${tut.x.extra(r.extra)}"]`):$('board').querySelector('[data-k="ex"]');
+    else if(r.pick){const b=$('modal').querySelector(`[data-o="${tut.x.hand(r.pick)}"]`);e=b?.classList.contains('on')?$('modal').querySelector('[data-ok]'):b}
+    else if(r.union)e=picks.length?[...$('tip').querySelectorAll('button')].find(b=>b.textContent==='確定'):U(tut.x.my(r.union))}
+  const q=e?.getBoundingClientRect();R.hidden=!q||!q.width;if(q)Object.assign(R.style,{left:q.left-5+'px',top:q.top-5+'px',width:q.width+10+'px',height:q.height+10+'px'})},120);
 let idlers=[];function idle(f){if(!busy&&!Q.length)f();else idlers.push(f)}
 /* 線上 */
 let ws=null,tries=0;const net=s=>$('net').textContent=s;
@@ -97,7 +125,9 @@ async function post(e){
 function banner(s){const b=$('banner');b.textContent=s;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 function cutin(c,p,s){if(!c)return;const d=document.createElement('div');d.innerHTML=cardHTML(c);Object.assign(d.style,{position:'fixed',zIndex:45,width:'min(230px,34vw)',top:'20vh',[p===V.you?'left':'right']:'24vw',pointerEvents:'none'});const t=document.createElement('p');t.textContent=s;t.style.cssText='margin:0;text-align:center;background:#d93fa6;font-weight:700';d.append(t);document.body.append(d);d.animate([{opacity:0,translate:(p===V.you?-60:60)+'px 0'},{opacity:1,translate:'0 0',offset:.2},{opacity:1,offset:.8},{opacity:0}],{duration:950}).onfinish=()=>d.remove()}
 let tt;function toast(s,ms=2200){clearTimeout(tt);$('tip').textContent=s;tt=setTimeout(()=>{if(V&&!$('duel').hidden)prompt()},ms)}
-function over(){const w=V.winner===V.you;FX.sound(w?'win':'lose');const b=modal(`<h2>${w?'勝利':'落敗'}</h2><p>${esc(V.reason)}</p><div class="row"><button class="big" id="again">回到主畫面</button></div>`,{close:false});b.querySelector('#again').onclick=()=>{hideModal();mode=null;V=null;epoch++;fillSelects();show('home')}}
+function over(){const w=V.winner===V.you;
+  if(tut){endTut();store.set('tut',1);tutLabel();FX.sound('win');const b=modal(DONE+'<div class="row"><button class="big" data-play>和電腦對戰</button><button data-again>再看一次教學</button><button data-home>回主畫面</button></div>',{close:false}),out=f=>()=>{hideModal();mode=null;V=null;epoch++;fillSelects();show('home');f?.click()};b.querySelector('[data-play]').onclick=out($('solo'));b.querySelector('[data-again]').onclick=out($('tutor'));b.querySelector('[data-home]').onclick=out();return}
+  FX.sound(w?'win':'lose');const b=modal(`<h2>${w?'勝利':'落敗'}</h2><p>${esc(V.reason)}</p><div class="row"><button class="big" id="again">回到主畫面</button></div>`,{close:false});b.querySelector('#again').onclick=()=>{hideModal();mode=null;V=null;epoch++;fillSelects();show('home')}}
 /* ---------- 畫面 ---------- */
 const mine=()=>!busy&&V&&V.winner===null&&V.pending&&!V.pending.wait?V.pending:null;
 function unitHTML(u,p){const c=db[u.cid],unit=c.kind==='char'||c.kind==='extra',k=Object.entries(u.kw).filter(([,n])=>n).map(([k,n])=>kwText(k,n));if(u.void)k.push('無效');if(u.seal)k.push('侵入 '+u.seal);if(u.bind)k.push('障礙 '+u.bind);if(u.layers.length)k.push('疊層 '+u.layers.length);
@@ -140,7 +170,7 @@ function prompt(){
     for(const x of b.querySelectorAll('[data-o]')){x.oncontextmenu=e=>{e.preventDefault()};x.onclick=()=>{const o=+x.dataset.o;if(S.has(o))S.delete(o);else{if(S.size>=q.max){if(q.max>1)return;S.clear();b.querySelectorAll('.on').forEach(y=>y.classList.remove('on'))}S.add(o)}x.classList.toggle('on',S.has(o));x.setAttribute('aria-pressed',S.has(o));upd()}}
     ok.onclick=()=>act([...S]);return}
   t.textContent='';}
-function act(a){if(!mine())return;sel=null;picks=[];if($('modal').dataset.q){delete $('modal').dataset.q;hideModal()}$('pop').hidden=true;FX.sound('click');V.pending={wait:true,player:V.you};send({t:'act',a});if(!busy)render()}
+function act(a){if(!mine())return;if(tut&&!tut.ok(a)){sel=null;picks=[];$('pop').hidden=true;render();return toast('先照著教學提示操作，亮框是下一個要點的位置')}sel=null;picks=[];if($('modal').dataset.q){delete $('modal').dataset.q;hideModal()}$('pop').hidden=true;FX.sound('click');V.pending={wait:true,player:V.you};send({t:'act',a});if(!busy)render()}
 /* ---------- 操作 ---------- */
 function pop(at,c,items){const p=$('pop');p.textContent='';for(const[s,f]of[...items,['查看卡片',()=>inspect(c)]]){const b=document.createElement('button');b.textContent=s;b.onclick=()=>{p.hidden=true;f()};p.append(b)}p.hidden=false;const r=at.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(4,r.top-h-6)+'px';p.firstChild.focus()}
 $('myHand').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||!V)return;e.stopPropagation();const u=+b.dataset.h,c=db[b.dataset.c],q=mine(),I=[];sel=null;
@@ -164,7 +194,7 @@ function openExtra(){const q=mine(),C=q?.kind==='main'?q.can.extra:[],m=modal(`<
 document.addEventListener('click',e=>{if(!e.target.closest('#pop'))$('pop').hidden=true});
 let hov;const hover=e=>{const b=e.target.closest?.('[data-c]');if(b&&b.dataset.c!==hov&&!$('duel').hidden){hov=b.dataset.c;$('detail').innerHTML=fullHTML(db[hov])}};document.addEventListener('pointerover',hover);document.addEventListener('focusin',hover);
 $('bBattle').onclick=()=>act({a:'battle'});$('bEnd').onclick=()=>act({a:'end'});
-$('bQuit').onclick=()=>{const b=modal('<h2>要投降嗎？</h2><div class="row"><button class="big" data-y>投降</button></div>');b.querySelector('[data-y]').onclick=()=>{hideModal();send({t:'surrender'})}};
+$('bQuit').onclick=()=>{if(tut){endTut();hideModal();mode=null;V=null;epoch++;show('home');return}const b=modal('<h2>要投降嗎？</h2><div class="row"><button class="big" data-y>投降</button></div>');b.querySelector('[data-y]').onclick=()=>{hideModal();send({t:'surrender'})}};
 setInterval(()=>{if(mode==='net'&&V)$('timer').firstChild.style.transform=`scaleX(${Math.max(0,Math.min(1,(deadline-Date.now())/span))})`},250);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(V&&!busy&&!$('duel').hidden)render()},150)});
 /* ---------- 牌組編輯 ---------- */

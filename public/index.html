@@ -9,6 +9,7 @@
   <header><h1>交錯之風</h1><p>被時代遺忘的人，在資料之風裡重逢。</p></header>
   <div id="heroCards" aria-hidden="true"></div>
   <section id="menu">
+    <button id="tutor" class="big"></button>
     <label>暱稱<input id="nick" maxlength="12" autocomplete="off"></label>
     <label>我的牌組<select id="deckSel"></select></label>
     <div class="mode"><button id="solo" class="big">和電腦對戰</button><label>電腦牌組<select id="aiSel"></select></label></div>
@@ -19,12 +20,13 @@
 <main id="duel" class="screen" hidden>
   <aside id="left"><div id="detail"></div></aside>
   <section id="field"><div class="bar op" id="opBar"></div><div id="opHand" aria-hidden="true"></div><div id="board"></div><div id="myHand"></div><div class="bar me" id="myBar"></div></section>
-  <aside id="right"><div id="turnBox"></div><div id="timer"><i></i></div><button id="bBattle" class="big">戰鬥階段</button><button id="bEnd" class="big">結束回合</button><div id="log" role="log" aria-label="對戰紀錄"></div><div class="row"><button class="snd">音效：開</button><button id="bQuit">投降</button></div></aside>
+  <aside id="right"><div id="turnBox"></div><div id="timer"><i></i></div><button id="bBattle" class="big">戰鬥階段</button><button id="bEnd" class="big">結束回合</button><section id="coach" aria-live="polite" hidden></section><div id="log" role="log" aria-label="對戰紀錄"></div><div class="row"><button class="snd">音效：開</button><button id="bQuit">投降</button></div></aside>
   <div id="tip" role="status"></div><div id="pop" hidden></div><div id="banner" aria-live="polite"></div>
 </main>
 <main id="deck" class="screen" hidden>
   <header class="row"><button id="dBack">返回</button><select id="dSel" aria-label="牌組"></select><input id="dName" maxlength="16" aria-label="牌組名稱"><button id="dNew">複製成新牌組</button><button id="dDel">刪除</button><button id="dCode">牌組代碼</button><span id="dState" role="status"></span></header>
   <div class="cols"><section><div class="row" id="filters"></div><div id="pool"></div></section><section id="dList"></section></div>
 </main>
+<div id="ring" aria-hidden="true" hidden></div>
 <div id="modal" hidden><div role="dialog" aria-modal="true"></div></div>
 <script type="module" src="client.js"></script></body></html>
