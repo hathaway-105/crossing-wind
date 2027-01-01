@@ -43,5 +43,8 @@
 ## 新手教學
 流程與文案都在 `public/tutorial.js`。教學使用基礎卡組的卡片，改動這些卡的數值後，請重新執行 `python3 test/tutorial.py`。
 
+## 規則書
+遊戲內的規則與詞條說明在 `public/rules.js`。修改 `engine.js` 的判定時請一併更新。
+
 ## 測試
 `npm test` 會跑自動對戰與雙人連線測試。

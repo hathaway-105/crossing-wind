@@ -1,6 +1,7 @@
 import{Game,aiMove,checkDeck,cardText,traits,KW,KIND,ATTR,RULE,kwText}from'./engine.js';
 import*as FX from'./fx.js';
 import{STEPS,DONE,setup}from'./tutorial.js';
+import{rulesHTML,bindRules,wordOf}from'./rules.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),store={get(k,d){try{return JSON.parse(localStorage['cw_'+k])??d}catch{return d}},set(k,v){try{localStorage['cw_'+k]=JSON.stringify(v)}catch{}}};
 const load=f=>fetch('cards/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
 const index=await load('index.json'),db=Object.fromEntries((await Promise.all(index.packs.map(load))).flat().map(c=>[c.id,c])),starters=await load('decks.json');
@@ -18,11 +19,11 @@ function cardHTML(c,i=0){
   const txt=cardText(c).map(esc).join('<br>');
   const b=(x,y,s,z='')=>`<b style="left:${x}%;top:${y}%;${z}">${esc(s)}</b>`;
   return`<div class="card ${c.attr}" style="--i:${i};--n:${n}cqw"><img class="a" src="${art(c)}" alt="" onerror='${noimg}'><img class="f" src="${src(`frames/${c.attr}-${c.kind}.webp`)}" alt="">${b(14.2,10,c.kind==='extra'?'–':c.cost)}${b(14.2,20.1,c.ecost||(c.effects||[]).some(e=>e.when==='act')?c.ecost:'–','font-size:6cqw')}<b class="nm" style="left:50%;top:60.9%">${esc(c.name)}</b><div class="tx"><i>${unit?esc(c.race+'／'+c.type):KIND[c.kind]+'卡'}</i>${txt}</div>${b(15.5,92.4,unit?c.atk:'–')}<b class="tr" style="left:50%;top:92.4%">${esc(T)}</b>${b(84.5,92.4,unit?c.life:'–')}</div>`}
-const fullHTML=c=>`${cardHTML(c)}<div class="full"><h3>${esc(c.name)}</h3><div class="meta">${ATTR[c.attr]}色${KIND[c.kind]}${c.race?'｜'+esc(c.race+'／'+c.type):''}${c.kind==='extra'?'':'｜費用 '+c.cost}${c.atk!=null?`｜攻擊 ${c.atk}／生命 ${c.life}`:''}</div>${Object.entries(c.kw||{}).map(([k,n])=>`<p><strong>${kwText(k,n)}</strong>　${KWD[k]}</p>`).join('')}${cardText(c).map(t=>`<p>${esc(t)}</p>`).join('')}${c.flavor?`<p class="fl">${esc(c.flavor)}</p>`:''}</div>`;
-const KWD={shield:'受到的戰鬥傷害減少。',resist:'受到的效果傷害減少；被效果破壞時改為失去 1 點抗性。',stealth:'不會被選為對象，攻擊後回合數減 1。',union:'聯合角色攻擊時，可以跟著追加攻擊。',fight:'被攻擊時，對攻擊方造成自身攻擊力的傷害。',chase:'每回合可攻擊 2 次。',quick:'也能在對手行動時發動效果。',pierce:'溢出的戰鬥傷害由對手玩家承受。',raid:'對手有角色時仍可直接攻擊玩家。'};
+const wordsOf=c=>{const w=traits(c).map(t=>[t,wordOf(t)]).filter(x=>x[1]);return w.length?`<div class="wd">${w.map(([t,x])=>`<p><strong>${esc(t)}</strong>　${esc(x[2])}</p>`).join('')}</div>`:''};
+const fullHTML=c=>`${cardHTML(c)}<div class="full"><h3>${esc(c.name)}</h3><div class="meta">${ATTR[c.attr]}色${KIND[c.kind]}${c.race?'｜'+esc(c.race+'／'+c.type):''}${c.kind==='extra'?'':'｜費用 '+c.cost}${c.atk!=null?`｜攻擊 ${c.atk}／生命 ${c.life}`:''}</div>${cardText(c).map(t=>`<p>${esc(t)}</p>`).join('')}${wordsOf(c)}${c.flavor?`<p class="fl">${esc(c.flavor)}</p>`:''}</div>`;
 /* ---------- 對話框 ---------- */
 let modalClose=null;
-function modal(html,{close=true}={}){const m=$('modal'),b=m.firstElementChild;b.innerHTML=html+(close?'<div class="row" style="justify-content:flex-end;margin-top:12px"><button data-x>關閉</button></div>':'');m.hidden=false;modalClose=close?()=>{m.hidden=true;modalClose=null}:null;b.querySelector('[data-x]')?.addEventListener('click',()=>modalClose?.());b.querySelector('button')?.focus();return b}
+function modal(html,{close=true}={}){const m=$('modal'),b=m.firstElementChild;b.className='';b.innerHTML=html+(close?'<div class="row" style="justify-content:flex-end;margin-top:12px"><button data-x>關閉</button></div>':'');m.hidden=false;modalClose=close?()=>{m.hidden=true;modalClose=null}:null;b.querySelector('[data-x]')?.addEventListener('click',()=>modalClose?.());b.querySelector('button')?.focus();return b}
 const hideModal=()=>{$('modal').hidden=true;modalClose=null};
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))modalClose?.()});addEventListener('keydown',e=>{if(e.key==='Escape'){modalClose?.();$('pop').hidden=true}});
 const inspect=c=>modal(`<div style="max-width:340px">${fullHTML(c)}</div>`);
@@ -37,7 +38,8 @@ const show=id=>{for(const s of document.querySelectorAll('.screen'))s.hidden=s.i
 $('nick').value=store.get('nick','旅人');$('nick').onchange=e=>store.set('nick',e.target.value);$('deckSel').onchange=e=>store.set('deck',+e.target.value);fillSelects();
 $('heroCards').innerHTML=['red-024','blue-001','green-019','yellow-024'].map((i,k)=>db[i]?cardHTML(db[i],k):'').join('');
 function sndLabel(){for(const b of document.querySelectorAll('.snd'))b.textContent='音效：'+(FX.soundOn()?'開':'關')}sndLabel();for(const b of document.querySelectorAll('.snd'))b.onclick=()=>{FX.toggleSound();sndLabel();FX.sound('click')};
-$('toRule').onclick=()=>modal(`<h2>玩法</h2><div class="full" style="max-width:640px"><p><strong>目標</strong>　先把對手的 30 點生命降到 0。牌組抽空時必須抽牌也會落敗。</p><p><strong>費用</strong>　自己的每回合上限 +1 並補滿，最高 20 點。沒用完的可以在對手回合支付反擊卡。</p><p><strong>屬性</strong>　紅克黃、黃克綠、綠克藍、藍克紅。克制時戰鬥傷害 +1，被克制時 -1。</p><p><strong>守備</strong>　橫放的角色受到的戰鬥傷害減半，但不能攻擊或主動發動效果。</p><p><strong>攻擊</strong>　對手場上有角色時，要先處理角色；「奇襲」可以無視。只有攻擊方造成傷害，「格鬥」除外。</p><p><strong>額外召喚</strong>　每回合 1 次，把額外角色疊在符合條件的角色上，再移到額外區。</p><p><strong>操作</strong>　亮起的卡可以使用。點手牌選擇召喚方式，再點空格；戰鬥階段先點自己的角色，再點目標。</p>${Object.keys(KW).map(k=>`<p><strong>${KW[k]}</strong>　${KWD[k]}</p>`).join('')}</div>`);
+function openRules(k){const b=modal(rulesHTML()),R=bindRules(b);b.classList.add('wide');if(k)R.go(k)}
+for(const i of['toRule','dRule'])$(i).onclick=()=>openRules();
 /* ---------- 對戰來源：本機或伺服器 ---------- */
 let V=null,send=null,mode=null,busy=false,Q=[],sel=null,picks=[],deadline=0,span=1;
 function begin(){idlers=[];V=null;Q=[];busy=false;sel=null;picks=[];epoch++;$('log').textContent='';$('board').textContent='';$('myHand').textContent='';$('opHand').textContent='';$('timer').style.visibility=mode==='net'?'':'hidden';$('detail').innerHTML='<p class="meta">把游標移到卡片上，可以查看完整效果。</p>';hideModal();show('duel')}
