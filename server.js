@@ -1,5 +1,5 @@
 // 《交錯之風》伺服器：提供網頁、配對、房間，並由伺服器裁定所有對戰
-import http from'http';import fs from'fs';import path from'path';import crypto from'crypto';import{fileURLToPath}from'url';import{WebSocketServer}from'ws';
+import http from'http';import fs from'fs';import path from'path';import crypto from'crypto';import{fileURLToPath}from'url';import WebSocket,{WebSocketServer}from'ws';
 import{Game,checkDeck}from'./public/engine.js';
 const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'public'),PORT=process.env.PORT||3000;
 const TURN_MS=+process.env.TURN_MS||75000,GRACE_MS=+process.env.GRACE_MS||60000;
@@ -53,3 +53,12 @@ wss.on('connection',ws=>{
     if(m)send(m.S[1-s.seat],{t:'peer',on:false});
     s.grace=setTimeout(()=>{if(s.match){s.match.g.surrender(s.seat);push(s.match)}sessions.delete(s.token)},GRACE_MS)})});
 server.listen(PORT,()=>console.log(`交錯之風 ${index.version}：http://localhost:${PORT}（${Object.keys(db).length} 張卡）`));
+/* 架設後自檢：啟動 60 秒後，從公開網址以兩個測試玩家開房間，確認即時連線可用。結果寫在紀錄裡。 */
+if(process.env.RENDER_EXTERNAL_URL)setTimeout(()=>{
+  const url=process.env.RENDER_EXTERNAL_URL.replace(/^http/,'ws'),deck=Object.values(json('decks.json'))[0],S=[];let done=false;
+  const finish=m=>{if(done)return;done=true;clearTimeout(limit);console.log('[自檢] '+m);S.forEach(w=>w.close())},limit=setTimeout(()=>finish('失敗：20 秒內沒有完成'),20000);
+  const open=f=>{const w=new WebSocket(url);S.push(w);w.on('error',e=>finish('失敗：'+e.message));w.on('open',()=>w.send('{"t":"hello"}'));w.on('message',b=>f(w,JSON.parse(b)))};
+  let started=0;const state=d=>{if(d.t==='error')finish('失敗：'+d.m);if(d.t==='state'&&d.view.me.hand.length>=5&&++started===2)finish('公開網址的即時連線、房間與開局都正常')};
+  open((w,d)=>{if(d.t==='welcome')w.send(JSON.stringify({t:'create',name:'自檢一',deck}));
+    if(d.t==='room')open((x,e)=>{if(e.t==='welcome')x.send(JSON.stringify({t:'join',code:d.code,name:'自檢二',deck}));state(e)});state(d)});
+},+process.env.SELFTEST_MS||60000).unref();
