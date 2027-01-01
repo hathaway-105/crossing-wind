@@ -1,6 +1,7 @@
 import{Game,aiMove,checkDeck,cardText,traits,KW,KIND,ATTR,RULE,kwText}from'./engine.js';
 import*as FX from'./fx.js';
 import{STEPS,DONE,setup}from'./tutorial.js';
+import{acct,initAccount,pushDecks}from'./account.js';
 import{rulesHTML,bindRules,wordOf}from'./rules.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),store={get(k,d){try{return JSON.parse(localStorage['cw_'+k])??d}catch{return d}},set(k,v){try{localStorage['cw_'+k]=JSON.stringify(v)}catch{}}};
 const load=f=>fetch('cards/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
@@ -31,7 +32,8 @@ const inspect=c=>modal(`<div style="max-width:340px">${fullHTML(c)}</div>`);
 let decks=store.get('decks',[]).filter(d=>d&&d.name&&!checkShape(d));
 function checkShape(d){return!Array.isArray(d.main)||!Array.isArray(d.extra)}
 const base=Object.values(starters).map(d=>({...d,name:d.name+'（基礎）',lock:true})),all=()=>[...base,...decks],getDeck=i=>all()[i]||base[0];
-const save=()=>store.set('decks',decks);
+const save=()=>acct.me?pushDecks(decks):store.set('decks',decks);
+const nick=()=>acct.me?.name||$('nick').value.trim()||'旅人';
 function fillSelects(){for(const s of[$('deckSel'),$('aiSel')]){const v=s.value;s.innerHTML=(s.id==='aiSel'?'<option value="r">隨機</option>':'')+all().map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('');s.value=v||(s.id==='aiSel'?'r':String(store.get('deck',1)));if(!s.value)s.selectedIndex=0}}
 const show=id=>{for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pop').hidden=true};
 /* ---------- 主畫面 ---------- */
@@ -41,20 +43,21 @@ function sndLabel(){for(const b of document.querySelectorAll('.snd'))b.textConte
 function openRules(k){const b=modal(rulesHTML()),R=bindRules(b);b.classList.add('wide');if(k)R.go(k)}
 for(const i of['toRule','dRule'])$(i).onclick=()=>openRules();
 /* ---------- 對戰來源：本機或伺服器 ---------- */
+let faces={};const faceHTML=(u,n)=>u?`<img class="av" src="${esc(u)}" alt="">`:`<i class="av" aria-hidden="true">${esc([...n][0]||'?')}</i>`;
 let V=null,send=null,mode=null,busy=false,Q=[],sel=null,picks=[],deadline=0,span=1;
 function begin(){idlers=[];V=null;Q=[];busy=false;sel=null;picks=[];epoch++;$('log').textContent='';$('board').textContent='';$('myHand').textContent='';$('opHand').textContent='';$('timer').style.visibility=mode==='net'?'':'hidden';$('detail').innerHTML='<p class="meta">把游標移到卡片上，可以查看完整效果。</p>';hideModal();show('duel')}
 let epoch=0;
 $('solo').onclick=()=>{
   const d=getDeck(+$('deckSel').value),e=checkDeck(db,d);if(e)return modal(`<h2>這副牌組還不能使用</h2><p>${esc(e)}</p>`);
-  mode='solo';begin();const k=$('aiSel').value,o=k==='r'?base[Math.random()*base.length|0]:getDeck(+k),my=epoch;
-  const ok=!checkDeck(db,o)?o:base[0],G=new Game(db,[d,ok],[$('nick').value.trim()||'旅人','電腦・'+ok.name.replace('（基礎）','')]);
+  mode='solo';faces={me:acct.me?.avatar,op:null};begin();const k=$('aiSel').value,o=k==='r'?base[Math.random()*base.length|0]:getDeck(+k),my=epoch;
+  const ok=!checkDeck(db,o)?o:base[0],G=new Game(db,[d,ok],[nick(),'電腦・'+ok.name.replace('（基礎）','')]);
   const pump=()=>{if(my!==epoch)return;const ev=G.take();recv(G.view(0),G.events(ev,0));if(!G.over&&G.pending.player===1)idle(()=>{if(my!==epoch||G.over)return;setTimeout(()=>{if(my!==epoch||G.over||G.pending?.player!==1)return;let a=aiMove(G,1);if(G.submit(1,a))G.timeout();pump()},G.pending.kind==='mulligan'?100:420)})};
   send=m=>{if(m.t==='surrender')G.surrender(0);else{const e=G.submit(0,m.a);if(e)return toast(e)}pump()};pump()};
 /* ---------- 新手教學 ---------- */
 let tut=null;const tutLabel=()=>$('tutor').textContent=store.get('tut',0)?'新手教學':'第一次玩？從新手教學開始';tutLabel();
 function endTut(){tut=null;$('coach').hidden=true;$('log').hidden=false;$('ring').hidden=true;$('bQuit').textContent='投降';$('duel').classList.remove('tut')}
 $('tutor').onclick=()=>{
-  mode='tut';begin();const my=epoch,T=setup(db),G=new Game(db,T.decks,T.names,1,T.rig),named=(a,n)=>a.find(u=>u&&db[u.cid].name.includes(n))?.uid;
+  mode='tut';faces={me:acct.me?.avatar,op:null};begin();const my=epoch,T=setup(db),G=new Game(db,T.decks,T.names,1,T.rig),named=(a,n)=>a.find(u=>u&&db[u.cid].name.includes(n))?.uid;
   const X=p=>({hand:n=>named(G.P[p].hand,n),my:n=>named(G.units(p),n),op:n=>named(G.units(1-p),n),extra:n=>named(G.P[p].extra,n)}),me=X(0);
   const pump=()=>{if(my===epoch)recv(G.view(0),G.events(G.take(),0))};
   tut={i:0,x:me,step:()=>STEPS[tut.i],ok:a=>!!tut.step()?.want?.(a,me)};$('bQuit').textContent='離開教學';$('log').hidden=true;$('duel').classList.add('tut');
@@ -91,13 +94,13 @@ function connect(then){
     if(d.t==='welcome'){ok=true;tries=0;keep(d.token);if(d.version!==index.version)net('卡片有更新，請重新整理頁面。');else then?.()}
     else if(d.t==='waiting'){net('正在尋找對手…');cancelBtn(true)}else if(d.t==='room'){net(`房號 ${d.code}，把它告訴朋友，等待加入…`);cancelBtn(true)}
     else if(d.t==='cancelled'){net('已取消');cancelBtn(false)}
-    else if(d.t==='start'){mode='net';cancelBtn(false);net('');begin();send=m=>w.readyState===1&&w.send(JSON.stringify(m))}
+    else if(d.t==='start'){mode='net';faces=d.avatars||{};cancelBtn(false);net('');begin();send=m=>w.readyState===1&&w.send(JSON.stringify(m))}
     else if(d.t==='state'){deadline=Date.now()+d.ms;span=75000;recv(d.view,d.events)}
     else if(d.t==='peer')toast(d.on?'對手已重新連線':'對手斷線，等待重新連線…',d.on?2000:8000)
     else if(d.t==='error'){if($('duel').hidden)net(d.m);else{toast(d.m);if(d.view)recv(d.view,[])}}};
   w.onclose=e=>{clearInterval(beat);if(ws===w)ws=null;cancelBtn(false);if(e.code===4000)return;if(mode==='net'&&V&&V.winner===null&&tries<12){tries++;toast('連線中斷，重新連線中…',4000);setTimeout(()=>connect(()=>{}),1500*Math.min(tries,4))}else if(!ok)net('連不上伺服器。這個頁面如果不是從遊戲伺服器開啟，就只能和電腦對戰。')}}
 function cancelBtn(on){$('queue').textContent=on?'取消等待':'線上配對';$('queue').dataset.c=on?'1':''}
-const ask=(t,x={})=>{const d=getDeck(+$('deckSel').value),e=checkDeck(db,d);if(e)return net('牌組不合規則：'+e);connect(()=>ws.send(JSON.stringify({t,name:$('nick').value,deck:{main:d.main,extra:d.extra},...x})))};
+const ask=(t,x={})=>{const d=getDeck(+$('deckSel').value),e=checkDeck(db,d);if(e)return net('牌組不合規則：'+e);connect(()=>ws.send(JSON.stringify({t,name:nick(),deck:{main:d.main,extra:d.extra},...x})))};
 $('queue').onclick=()=>$('queue').dataset.c?ws?.send('{"t":"cancel"}'):ask('queue');$('mkroom').onclick=()=>ask('create');$('joinroom').onclick=()=>{const c=$('code').value.trim();/^\d{6}$/.test(c)?ask('join',{code:c}):net('房號是 6 位數字')};
 /* ---------- 接收狀態：先播攻擊與破壞，再更新場面，最後播登場 ---------- */
 function recv(v,ev){Q.push([v,ev]);if(!busy)drain()}
@@ -143,7 +146,7 @@ function render(){
   const pile=(r,c,cls,l,n,k)=>`<div class="cell pile ${cls}" ${narrow&&cls.includes('gv')?'':`style="grid-area:${r}/${narrow?c-1:c}"`} data-k="${k}" ${k?'role="button" tabindex="0"':''}><span>${l}<strong>${n}</strong></span></div>`;
   h+=pile(3,1,'op gv','墓地',op.grave.length,'og')+pile(3,8,'mine gv','墓地',me.grave.length,'mg')+pile(1,2,'op','牌組',op.deck,'')+pile(1,7,'op','額外',op.extraN,'')+pile(5,7,'mine','牌組',me.deck,'')+pile(5,2,'mine'+(q?.kind==='main'&&q.can.extra.length?' glow':''),'額外牌組',me.extraN,'ex');
   $('board').innerHTML=h;
-  const stat=(id,s,p)=>{$(id).innerHTML=`<span>${esc(s.name)}</span><span class="life" data-face="${p}">生命 ${Math.max(0,s.life)}</span><span class="row" style="flex-wrap:nowrap">費用 ${s.cost}／${s.cap}<span class="pip">${Array.from({length:20},(_,i)=>`<i class="${i<s.cost?'on':i<s.cap?'cap':''}"></i>`).join('')}</span></span><span>手牌 ${s.handN}</span>`};
+  const stat=(id,s,p)=>{$(id).innerHTML=`<span class="who">${faceHTML(p===a?faces.me:faces.op,s.name)}${esc(s.name)}</span><span class="life" data-face="${p}">生命 ${Math.max(0,s.life)}</span><span class="row" style="flex-wrap:nowrap">費用 ${s.cost}／${s.cap}<span class="pip">${Array.from({length:20},(_,i)=>`<i class="${i<s.cost?'on':i<s.cap?'cap':''}"></i>`).join('')}</span></span><span>手牌 ${s.handN}</span>`};
   stat('opBar',op,b);stat('myBar',me,a);$('opBar').classList.remove('target');
   $('opHand').innerHTML='<div class="back"></div>'.repeat(op.handN);
   const can=new Set(q?.kind==='main'?[...q.can.summon,...q.can.skill]:q?.kind==='respond'?q.options:[]);
@@ -220,5 +223,10 @@ $('dCode').onclick=()=>{const d=getDeck(cur),b=modal(`<h2>牌組代碼</h2><p>�
 $('pool').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const c=db[b.dataset.id],d=getDeck(cur);if(d.lock){const m=inspect(c);return m}const k=c.kind==='extra'?'extra':'main';if(cnt(d,c.id)>=(k==='extra'?RULE.extraCopies:RULE.copies)||d[k].length>=(k==='extra'?RULE.extraMax:RULE.main[1]))return inspect(c);d[k].push(c.id);FX.sound('draw');const y=$('pool').scrollTop;edit();$('pool').scrollTop=y};
 $('pool').oncontextmenu=e=>{const b=e.target.closest('[data-id]');if(b){e.preventDefault();inspect(db[b.dataset.id])}};
 $('dList').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const d=getDeck(cur),c=db[b.dataset.r];if(d.lock)return inspect(c);const a=d[c.kind==='extra'?'extra':'main'];a.splice(a.indexOf(c.id),1);const y=$('pool').scrollTop;edit();$('pool').scrollTop=y};
+/* 帳號：登入後改用帳號的名稱、頭像與牌組；遊客資料保留在這台裝置 */
+const guest=()=>store.get('decks',[]).filter(d=>d&&d.name&&!checkShape(d));
+if(!conf.solo)await initAccount({modal,hideModal,esc,faceHTML,guestDecks:guest,sound:FX.sound,change(why){
+  decks=acct.me?acct.me.decks.filter(d=>d&&d.name&&!checkShape(d)).map(d=>({...d,main:d.main.filter(i=>Object.hasOwn(db,i)),extra:d.extra.filter(i=>Object.hasOwn(db,i))})):guest();
+  $('nickL').hidden=!!acct.me;if(why!=='profile'){$('deckSel').value='';fillSelects()}if(why!=='load'&&ws&&!V){const w=ws;ws=null;w.onclose=null;w.close();cancelBtn(false)}}});
 if(!conf.solo&&token&&url())connect(()=>{if(mode!=='net')net('')});
 window.__cw={get v(){return V},get busy(){return busy},act,render};

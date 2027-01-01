@@ -17,6 +17,11 @@
 伺服器重新啟動時，進行中的對戰會消失。牌組存在玩家自己的瀏覽器，不受影響。
 網頁和伺服器分開放時，把伺服器網址填進 `public/config.json` 的 `server`。
 
+## 帳號系統
+需要 Postgres 資料庫。在 Render 服務的 Environment 新增 `DATABASE_URL`，值是資料庫的連線字串；資料表會自動建立。沒有設定時帳號功能會隱藏，遊客仍可遊玩。
+Render 的免費資料庫 30 天後到期，建議使用 Neon 的免費方案。**連線字串等同資料庫密碼，不要放進 GitHub。**
+測試：`DATABASE_URL=... python3 test/account.py`
+
 ## 新增卡片
 1. 在 `public/cards/` 新增一個 JSON 檔，格式參考 `examples/my-pack.json`。
 2. 把檔名加進 `public/cards/index.json` 的 `packs`，並提高 `version`。玩家會看到重新整理的提示。
