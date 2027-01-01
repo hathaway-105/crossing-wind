@@ -23,6 +23,6 @@ for(const L of fs.readFileSync('tools/source-cards.txt','utf8').split('\n')){
     c.art=F[7]}
   out.push(c);decks[attr][mode==='extra'?'extra':'main'].push(id)}
 fs.writeFileSync('public/cards/base.json','[\n'+out.map(c=>JSON.stringify(c)).join(',\n')+'\n]\n');
-fs.writeFileSync('public/cards/index.json',JSON.stringify({version:'1.3.0',packs:['base.json']},null,1));
+// 卡包清單與版本只在 public/cards/index.json 手動維護
 fs.writeFileSync('public/cards/decks.json',JSON.stringify(decks));
 for(const a in decks)console.log(a,decks[a].main.length,decks[a].extra.length);

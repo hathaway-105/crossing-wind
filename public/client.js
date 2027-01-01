@@ -120,6 +120,7 @@ async function pre(e){
   if(e.t==='destroy'&&u){u.style.visibility='hidden';await FX.destroyFx(r,a)}
   if(e.t==='effect'){const c=db[e.cid];if(u)await FX.effectFx(r,a);else FX.sound('effect');cutin(c,e.p,'效果發動');await FX.wait(480)}
   if(e.t==='counter'){FX.sound('counter');cutin(db[e.cid],e.p,'反擊發動');await FX.wait(850)}
+  if(e.t==='bounce'&&u){FX.textFx(r,e.deck?'回到牌組':'回到手牌','#7df3ff');u.style.visibility='hidden';FX.sound('draw');await FX.wait(200)}
   if(e.t==='negate'){FX.sound('negate');banner('無效');await FX.wait(500)}
   if(e.t==='heal'&&u){FX.sound('heal');FX.textFx(r,'+'+e.n,'#a8ff7a');await FX.wait(200)}
   if(e.t==='gain'){FX.sound('heal');FX.textFx(rc(bar(e.p)),'+'+e.n,'#a8ff7a');await FX.wait(200)}
@@ -135,7 +136,7 @@ function over(){const w=V.winner===V.you;
   FX.sound(w?'win':'lose');const b=modal(`<h2>${w?'勝利':'落敗'}</h2><p>${esc(V.reason)}</p><div class="row"><button class="big" id="again">回到主畫面</button></div>`,{close:false});b.querySelector('#again').onclick=()=>{hideModal();mode=null;V=null;epoch++;fillSelects();show('home')}}
 /* ---------- 畫面 ---------- */
 const mine=()=>!busy&&V&&V.winner===null&&V.pending&&!V.pending.wait?V.pending:null;
-function unitHTML(u,p){const c=db[u.cid],unit=c.kind==='char'||c.kind==='extra',k=Object.entries(u.kw).filter(([,n])=>n).map(([k,n])=>kwText(k,n));if(u.void)k.push('無效');if(u.seal)k.push('侵入 '+u.seal);if(u.bind)k.push('障礙 '+u.bind);if(u.layers.length)k.push('疊層 '+u.layers.length);
+function unitHTML(u,p){const c=db[u.cid],unit=c.kind==='char'||c.kind==='extra',k=Object.entries(u.kw).filter(([,n])=>n).map(([k,n])=>kwText(k,n));if(u.void)k.push('無效');if(u.seal)k.push('侵入 '+u.seal);if(u.bind)k.push('障礙 '+u.bind);if(u.left)k.push('剩 '+u.left+' 回合');if(u.layers.length)k.push('疊層 '+u.layers.length);
   return`<button class="unit ${c.attr} ${u.pos==='def'?'def':''} ${u.kw.stealth?'stealth':''} ${u.void||u.seal?'sealed':''}" data-u="${u.uid}" data-c="${esc(u.cid)}" data-at="${c.attr}" data-p="${p}" aria-label="${esc(c.name)}${unit?` 攻擊 ${u.atk} 生命 ${u.hp}${u.pos==='def'?' 守備':''}`:''}"><img src="${art(c)}" alt="" onerror='${noimg}'>${k.length?`<span class="kw">${k.join(' ')}</span>`:''}${unit?`<span class="s at">${u.atk}</span><span class="s hp ${u.hp<c.life?'hurt':''}">${u.hp}</span>`:''}</button>`}
 function render(){
   if(!V)return;const q=mine(),me=V.me,op=V.op,narrow=innerWidth<=900,a=V.you,b=1-a;

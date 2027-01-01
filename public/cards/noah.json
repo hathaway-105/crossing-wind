@@ -1,0 +1,9 @@
+[
+{"id":"noah-001","name":"諾亞","kind":"char","cost":1,"atk":1,"life":2,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"death","ops":[{"op":"search","filter":{"field":"諾亞","maxCost":3}}]}],"attr":"blue","ecost":0,"race":"人類種"},
+{"id":"noah-002","name":"末日訪問者 諾亞","kind":"char","cost":2,"atk":2,"life":3,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"death","ops":[{"op":"recycle","filter":{"not":"末日訪問者 諾亞","field":"諾亞","kind":"char"}}]}],"attr":"blue","ecost":0,"race":"人類種"},
+{"id":"noah-003","name":"時間線6 反轉諾亞","kind":"char","cost":3,"atk":3,"life":2,"type":"攻擊型","kw":{"chase":1,"pierce":1},"effects":[],"attr":"blue","ecost":0,"race":"人類種"},
+{"id":"noah-004","name":"末日救世者 諾亞","kind":"char","cost":4,"atk":0,"life":4,"type":"均衡型","kw":{"resist":2},"effects":[{"when":"summon","ops":[{"op":"void","to":"opp"}]}],"attr":"blue","ecost":0,"race":"人類種"},
+{"id":"noah-005","name":"航向終末的方舟","attr":"blue","kind":"extra","cost":0,"ecost":1,"atk":2,"life":7,"race":"機械種","type":"防禦型","kw":{"fight":1,"resist":2},"base":{"field":"諾亞","minCost":3},"pay":{"discard":1},"effects":[{"when":"act","ops":[{"op":"recycle","filter":{"kind":"char"}}]},{"when":"death","ops":[{"op":"return","to":"opp"}]}]},
+{"id":"noah-006","name":"大洪水","attr":"blue","kind":"counter","cost":4,"trigger":{"on":["summon","extra","skill","effect","attack"],"by":"opp"},"cond":[{"c":"summons","n":2}],"effects":[{"when":"play","ops":[{"op":"bounce","to":"allBoth","filter":{"maxCost":4}}]}]},
+{"id":"noah-007","name":"Reset之心 救世者諾亞","attr":"blue","kind":"skill","cost":3,"persist":true,"turns":3,"effects":[{"when":"start","ops":[{"op":"mend","n":1,"to":"allAlly","filter":{"attr":"blue"}}]}]}
+]

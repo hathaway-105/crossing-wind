@@ -29,7 +29,7 @@ Render 的免費資料庫 30 天後到期，建議使用 Neon 的免費方案。
 4. 執行 `npm run check` 檢查格式，再上傳到 GitHub，Render 會自動更新。
 
 卡面文字由效果資料自動產生，不用另外寫。已推出的卡片請不要改 `id`，玩家的牌組靠它辨識。
-基礎卡組來自 `tools/source-cards.txt`；改完執行 `node tools/build-cards.js`，它會覆寫 `base.json` 和 `index.json`。
+基礎卡組來自 `tools/source-cards.txt`；改完執行 `node tools/build-cards.js`，它會覆寫 `base.json`。
 
 | 欄位 | 內容 |
 | --- | --- |
@@ -37,8 +37,8 @@ Render 的免費資料庫 30 天後到期，建議使用 Neon 的免費方案。
 | kind | char 角色、skill 技能、counter 反擊、extra 額外角色 |
 | kw | shield 護盾、resist 抗性、stealth 潛行、union 聯合、fight 格鬥、chase 追打、quick 高速、pierce 貫穿、raid 奇襲 |
 | when | summon 登場、act 主動發動、death 亡語、start／end 回合開始／結束、play 技能與反擊 |
-| op | dmg、destroy、heal、atk、kw、seal 侵入、bind 障礙、void 無效、move、bounce、pos、face、gain、draw、search、visit、over 過載、cost、mill、revive、discard、neg、toDeck |
-| to | self、opp、ally、other、allOpp、allAlly、adjAlly、colOpp、attacker |
+| op | dmg、destroy、heal、atk、kw、seal 侵入、bind 障礙、void 無效、move、bounce、pos、face、gain、draw、search、visit、over 過載、cost、mill、revive、discard、neg、toDeck、return 場上角色回牌組、recycle 墓地回牌組、mend 檢修或護盾 |
+| to | self、opp、ally、other、allOpp、allAlly、adjAlly、colOpp、attacker、allBoth |
 | filter | attr、field、race、type、kind、kw、minCost、maxCost、minLife |
 | trigger | 反擊卡用：`{"on":["attack"],"by":"opp"}`，on 可用 attack、summon、extra、skill、effect、counter |
 | base、pay | 額外角色用：疊放條件與代價（discard、life、cost） |
