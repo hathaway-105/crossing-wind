@@ -204,16 +204,16 @@ $('bQuit').onclick=()=>{if(tut){endTut();hideModal();mode=null;V=null;epoch++;sh
 setInterval(()=>{if(mode==='net'&&V)$('timer').firstChild.style.transform=`scaleX(${Math.max(0,Math.min(1,(deadline-Date.now())/span))})`},250);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(V&&!busy&&!$('duel').hidden)render()},150)});
 /* ---------- 牌組編輯 ---------- */
-let F={attr:'',kind:'',q:''},cur=0;
+let F={attr:'',kind:'',q:''},cur=0,open=null;
 $('filters').innerHTML=`<select id="fA" aria-label="屬性"><option value="">全部屬性</option>${Object.entries(ATTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="fK" aria-label="種類"><option value="">全部種類</option>${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="fQ" placeholder="搜尋卡名、效果或詞條" aria-label="搜尋">`;
 $('fA').onchange=e=>{F.attr=e.target.value;pool()};$('fK').onchange=e=>{F.kind=e.target.value;pool()};$('fQ').oninput=e=>{F.q=e.target.value.trim();pool()};
 const cnt=(d,i)=>[...d.main,...d.extra].filter(x=>x===i).length;
 function pool(){const d=getDeck(cur),L=Object.values(db).filter(c=>(!F.attr||c.attr===F.attr)&&(!F.kind||c.kind===F.kind)&&(!F.q||(c.name+cardText(c).join('')+traits(c).join('')+(c.race||'')+(c.type||'')+(c.flavor||'')).includes(F.q)));
-  $('pool').innerHTML=L.map(c=>`<button data-id="${esc(c.id)}" aria-label="${esc(c.name)}">${cnt(d,c.id)?`<u>${cnt(d,c.id)}</u>`:''}${cardHTML(c)}</button>`).join('')||'<p>沒有符合的卡片</p>'}
+  $('pool').innerHTML=L.map(c=>`<div class="pc" data-id="${esc(c.id)}"><button class="face" aria-label="查看 ${esc(c.name)}">${cardHTML(c)}</button><div class="qw">${qtyHTML(d,c)}</div></div>`).join('')||'<p>沒有符合的卡片</p>'}
 function list(){const d=getDeck(cur),e=checkDeck(db,d),sec=(t,a)=>{const m=new Map;for(const i of a)m.set(i,(m.get(i)||0)+1);return`<h3>${t}（${a.length}）</h3>`+[...m].filter(([i])=>db[i]).sort((x,y)=>db[x[0]].cost-db[y[0]].cost).map(([i,n])=>`<button class="${db[i].attr}" data-r="${esc(i)}"><span>${db[i].kind==='extra'?'–':db[i].cost}　${esc(db[i].name)}</span><span>×${n}</span></button>`).join('')};
   $('dList').innerHTML=sec('主牌組 35–50',d.main)+sec('額外牌組 0–10',d.extra);$('dState').textContent=d.lock?'基礎牌組不能修改，請先複製':e||'可以使用';$('dState').className=e?'bad':'';$('dName').value=d.name;$('dName').disabled=!!d.lock;$('dDel').disabled=!!d.lock;
   $('dSel').innerHTML=all().map((x,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(x.name)}</option>`).join('')}
-const edit=()=>{pool();list();save()};
+const edit=()=>{open=null;pool();list();save()};
 $('toDeck').onclick=()=>{cur=+$('deckSel').value||0;show('deck');edit()};$('dBack').onclick=()=>{fillSelects();$('deckSel').value=cur;store.set('deck',cur);show('home')};
 $('dSel').onchange=e=>{cur=+e.target.value;edit()};$('dName').onchange=e=>{const d=getDeck(cur);if(!d.lock){d.name=e.target.value.trim()||'未命名';edit()}};
 $('dNew').onclick=()=>{if(decks.length>=12)return modal('<h2>最多保存 12 副牌組</h2>');const d=getDeck(cur);decks.push({name:(d.name.replace('（基礎）','')+' 改').slice(0,16),main:[...d.main],extra:[...d.extra]});cur=all().length-1;edit()};
@@ -221,7 +221,20 @@ $('dDel').onclick=()=>{const b=modal(`<h2>刪除「${esc(getDeck(cur).name)}」�
 $('dCode').onclick=()=>{const d=getDeck(cur),b=modal(`<h2>牌組代碼</h2><p>複製這段文字分享給朋友，或貼上別人的代碼再匯入。</p><textarea id="codeT" aria-label="牌組代碼">${esc(JSON.stringify({name:d.name,main:d.main,extra:d.extra}))}</textarea><div class="row"><button data-c>複製</button><button class="big" data-i>匯入成新牌組</button><span id="cs" role="status"></span></div>`);
   b.querySelector('[data-c]').onclick=()=>navigator.clipboard.writeText($('codeT').value).then(()=>$('cs').textContent='已複製',()=>{$('codeT').select();$('cs').textContent='請手動複製'});
   b.querySelector('[data-i]').onclick=()=>{try{const x=JSON.parse($('codeT').value),k={name:String(x.name||'匯入牌組').slice(0,16),main:x.main.filter(i=>Object.hasOwn(db,i)).slice(0,50),extra:x.extra.filter(i=>Object.hasOwn(db,i)).slice(0,10)};if(decks.length>=12)throw 0;decks.push(k);cur=all().length-1;hideModal();edit()}catch{$('cs').textContent='代碼無法讀取，或牌組已滿 12 副'}}};
-$('pool').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const c=db[b.dataset.id],d=getDeck(cur);if(d.lock){const m=inspect(c);return m}const k=c.kind==='extra'?'extra':'main';if(cnt(d,c.id)>=(k==='extra'?RULE.extraCopies:RULE.copies)||d[k].length>=(k==='extra'?RULE.extraMax:RULE.main[1]))return inspect(c);d[k].push(c.id);FX.sound('draw');const y=$('pool').scrollTop;edit();$('pool').scrollTop=y};
+/* 點卡面查看卡片；點右上角數字打開＋－ */
+const lim=c=>c.kind==='extra'?{k:'extra',copies:RULE.extraCopies,max:RULE.extraMax,n:'額外牌組'}:{k:'main',copies:RULE.copies,max:RULE.main[1],n:'主牌組'};
+const addErr=(d,c)=>{const l=lim(c);return d.lock?'基礎牌組不能修改，請先按「複製成新牌組」':cnt(d,c.id)>=l.copies?`同名卡最多放 ${l.copies} 張`:d[l.k].length>=l.max?`${l.n}最多 ${l.max} 張`:''};
+const note=m=>{$('dState').textContent=m;$('dState').className='bad'};
+const qtyHTML=(d,c)=>{const n=cnt(d,c.id);return c.id===open?`<div class="step" role="group" aria-label="${esc(c.name)} 的張數"><button data-d="-1" aria-label="移出牌組" aria-disabled="${!n}">－</button><output aria-live="polite">${n}</output><button data-d="1" aria-label="加入牌組" aria-disabled="${!!addErr(d,c)}">＋</button></div>`:`<button class="qty${n?'':' zero'}" data-q aria-label="${esc(c.name)}：牌組內 ${n} 張，調整張數">${n}</button>`};
+const cell=i=>[...$('pool').children].find(x=>x.dataset.id===i);
+const qty=i=>{const b=cell(i);if(b)b.querySelector('.qw').innerHTML=qtyHTML(getDeck(cur),db[i])};
+const setOpen=i=>{const o=open;open=i;if(o&&o!==i)qty(o);if(i)qty(i)};
+$('pool').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const c=db[b.dataset.id],d=getDeck(cur),s=e.target.closest('[data-d]');
+  if(s){const v=+s.dataset.d,a=d[lim(c).k],m=v>0?addErr(d,c):cnt(d,c.id)?'':'牌組裡沒有這張卡';if(m)return note(m);if(v>0)a.push(c.id);else a.splice(a.lastIndexOf(c.id),1);FX.sound('draw');qty(c.id);list();save();b.querySelector(`[data-d="${v}"]`).focus();return}
+  if(e.target.closest('[data-q]')){if(d.lock)return note(addErr(d,c));setOpen(c.id);b.querySelector('[data-d="1"]').focus();return}
+  if(e.target.closest('.qw'))return;setOpen(null);inspect(c)};
+document.addEventListener('click',e=>{if(open&&e.target.isConnected&&!e.target.closest('.qw'))setOpen(null)});
+$('pool').addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const i=open;setOpen(null);cell(i)?.querySelector('[data-q]').focus()}});
 $('pool').oncontextmenu=e=>{const b=e.target.closest('[data-id]');if(b){e.preventDefault();inspect(db[b.dataset.id])}};
 $('dList').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const d=getDeck(cur),c=db[b.dataset.r];if(d.lock)return inspect(c);const a=d[c.kind==='extra'?'extra':'main'];a.splice(a.indexOf(c.id),1);const y=$('pool').scrollTop;edit();$('pool').scrollTop=y};
 /* 帳號：登入後改用帳號的名稱、頭像與牌組；遊客資料保留在這台裝置 */

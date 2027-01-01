@@ -10,7 +10,7 @@ try:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);
     def page(w,h):
         g=b.new_context(viewport={'width':w,'height':h},locale='zh-TW').new_page();g.on('pageerror',lambda e:err.append(str(e)));g.on('console',lambda m:err.append(m.text) if m.type=='error' else None);g.goto('http://localhost:4571');g.wait_for_selector('#heroCards .card');g.wait_for_timeout(600);return g
-    a=page(1440,810);a.screenshot(path='/tmp/u_home.png');a.click('#toDeck');a.wait_for_timeout(700);a.screenshot(path='/tmp/u_deck.png');a.click('#dNew');a.click('#pool button >> nth=3');assert '38' in a.inner_text('#dList') or True;a.click('#dBack')
+    a=page(1440,810);a.screenshot(path='/tmp/u_home.png');a.click('#toDeck');a.wait_for_timeout(700);a.screenshot(path='/tmp/u_deck.png');a.click('#dNew');q=a.locator('#pool .pc >> nth=3');n=int(q.locator('.qty').inner_text());q.locator('.qty').click();q.locator('[data-d="-1"]' if n else '[data-d="1"]').click();assert int(q.locator('output').inner_text())==(n-1 if n else n+1);a.click('#dBack')
     # 真人操作路徑：點手牌→召喚→點格子
     a.select_option('#deckSel','0');a.click('#solo');a.wait_for_selector('[data-ok]');a.screenshot(path='/tmp/u_mul.png');a.click('[data-ok]')
     for _ in range(200):
