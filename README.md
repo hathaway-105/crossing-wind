@@ -25,7 +25,7 @@ Render 的免費資料庫 30 天後到期，建議使用 Neon 的免費方案。
 ## 新增卡片
 1. 在 `public/cards/` 新增一個 JSON 檔，格式參考 `examples/my-pack.json`。
 2. 把檔名加進 `public/cards/index.json` 的 `packs`，並提高 `version`。玩家會看到重新整理的提示。
-3. 卡圖放到 `public/art/<id>.png`，建議 270×219 像素。沒有卡圖也能玩。`tools/make_art.py` 可產生基礎卡組風格的像素圖。
+3. 卡圖放到 `public/art/<id>.png`，建議 270×219 像素。沒有卡圖也能玩。`tools/hero.py` 可重畫基礎卡組與諾亞的像素圖（姿勢、服裝、道具都在檔案內設定），`tools/siren_art.py` 是侵入海妖。更新卡圖時要提高版本號，玩家才會立刻看到新圖。
 4. 執行 `npm run check` 檢查格式，再上傳到 GitHub，Render 會自動更新。
 
 卡面文字由效果資料自動產生，不用另外寫。已推出的卡片請不要改 `id`，玩家的牌組靠它辨識。

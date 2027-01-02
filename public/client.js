@@ -9,7 +9,7 @@ const index=await load('index.json'),db=Object.fromEntries((await Promise.all(in
 const conf=await fetch('config.json').then(r=>r.json()).catch(()=>({}));
 /* 單檔素材包（試玩版用）：把圖片集中在一個檔案，其餘情況直接讀 art/ 與 frames/ */
 const pack={};if(conf.assets){const j=await fetch(conf.assets).then(r=>r.json());for(const k in j){const b=Uint8Array.from(atob(j[k]),c=>c.charCodeAt(0));pack[k]=URL.createObjectURL(new Blob([b],{type:k.endsWith('png')?'image/png':'image/webp'}))}}
-const src=p=>pack[p]||p;
+const src=p=>pack[p]||p+'?v='+index.version; // 版本號讓更新後的卡圖立刻生效
 let token=null;try{token=sessionStorage.cw_token||null}catch{}const keep=t=>{token=t;try{sessionStorage.cw_token=t}catch{}};
 /* ---------- 卡片 ---------- */
 const short=c=>c.name.split('・').pop();

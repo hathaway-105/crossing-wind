@@ -1,4 +1,4 @@
-# 產生 270x219 的 16-bit 風格卡圖。用法：python3 tools/make_art.py [卡片 id ...]
+# 背景與場景物件（供 hero.py 使用）；要重畫卡圖請執行 tools/hero.py
 import json,sys,math,zlib
 import numpy as np
 from PIL import Image,ImageDraw
@@ -158,13 +158,4 @@ def scene(A,t):
     A.pil(f)
     A.pil(lambda d:[d.line([x-4,y,x+4,y],fill=nb) or d.line([x,y-4,x,y+4],fill=nb) for x,y in zip(r.integers(20,250,7).tolist(),r.integers(20,120,7).tolist())],0)
 def cat(path):Image.open('/home/claude/card/cards/art_cat_native.png').save(path)
-if __name__=='__main__':
-    for c in json.load(open('public/cards/base.json')):
-        if len(sys.argv)>1 and c['id'] not in sys.argv[1:]:continue
-        out=f"public/art/{c['id']}.png"
-        if c['art']=='cat':cat(out);continue
-        A=Art(zlib.crc32((c['id']+c['name']).encode()),c['attr']);background(A)
-        if c['kind'] in('char','extra'):
-            A.im=compose(A.im,A.r,c['attr'],c['art'],NEON[c['attr']][0])
-        else:scene(A,c['art'])
-        Image.fromarray(A.im).quantize(128,dither=0).save(out,optimize=True)
+if __name__=='__main__':print('請改用 tools/hero.py')
