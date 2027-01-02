@@ -14,12 +14,12 @@ try:
       g.click('.fc [data-n="3"]');g.click('.fc [data-n="5"]');g.select_option('#fK','');assert N()==allc;g.click('#dBack')
       g.select_option('#deckSel','0');g.select_option('#aiSel','1');g.click('#solo');seen={};t=time.time();tries=0
       def peek(loc,label,want):
-        s0=g.evaluate(ST);loc.evaluate("e=>e.click()") if w<500 else loc.click(force=True,position={'x':12,'y':12})
+        s0=g.evaluate(ST);loc.evaluate("e=>e.click()") if w<500 else (g.mouse.move(w-4,h//2),g.wait_for_timeout(200),loc.click(force=True,position={'x':12,'y':12}))
         assert g.is_visible('#pop .pv .card') and g.inner_text('#pop h3'),label;s1=g.evaluate(ST)
         assert s0 is None or s1 is None or s0['sig']==s1['sig'],'看卡面時不可執行'
         r=g.evaluate("()=>{const a=document.querySelector('.peek').getBoundingClientRect(),b=document.querySelector('.pa').getBoundingClientRect();return a.top>=0&&a.left>=0&&a.right<=innerWidth+1&&b.bottom<=innerHeight+1}");assert r,'放大卡面超出畫面 '+label
         if label not in seen:seen[label]=0;g.screenshot(path=f'/tmp/k_{w}_{label}.png')
-        seen[label]+=1;B=g.locator('#pop .pa button',has_text=want);assert B.count(),(label,want,g.inner_text('#pop .pa'));B.first.click();g.wait_for_timeout(60)
+        seen[label]+=1;B=g.locator('#pop .pa button',has_text=want);assert B.count(),(label,want,g.inner_text('#pop .pa'),g.inner_text('#pop h3'),loc.get_attribute('aria-label') if loc.count() else '已不在',s0 and s0['k'],g.evaluate('()=>[__cw.busy,__cw.v.pending?.kind,JSON.stringify(__cw.v.pending?.can?.summon),__cw.v.me.hand.map(x=>x.uid+x.cid).join()]'));B.first.click();g.wait_for_timeout(60)
       def direct(loc,label):loc.evaluate('e=>e.click()');assert not g.is_visible('#pop'),label;seen[label]=seen.get(label,0)+1
       cdp=g.context.new_cdp_session(g);C=lambda l:(lambda r:(r['x']+r['width']/2,r['y']+r['height']/2))(l.bounding_box());n=[0]
       def touch(kind,p=None):cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':p[0],'y':p[1]}] if p else []})
@@ -49,7 +49,7 @@ try:
             l.click(force=True,position=None if l is not a else None);assert not g.is_visible('#pop')
           k='點選攻擊'
         g.wait_for_timeout(30);assert g.evaluate("()=>__cw.busy||!__cw.v.pending||__cw.v.pending.wait||__cw.v.pending.kind!=='battle'||1");seen[k+('玩家' if y=='face' else '角色')]=seen.get(k+('玩家' if y=='face' else '角色'),0)+1
-        s1=sg();assert s1 is None or s1!=s0_[0],'攻擊沒有送出'
+        s1=g.evaluate(ST);assert s1 is None or s1['k']!='battle' or s1['sig']!=s0_[0],'攻擊沒有送出'
       s0_=['']
       while time.time()-t<170:
         s=g.evaluate(ST)

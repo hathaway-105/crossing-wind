@@ -170,7 +170,7 @@ function prompt(){
   if(q.kind==='respond'){t.textContent=`${q.about.p===V.you?'我方':'對手'}${{attack:'宣言攻擊',summon:'召喚',extra:'額外召喚',skill:'使用技能',effect:'發動效果',counter:'發動反擊'}[q.about.kind]}「${short(db[q.about.cid])}」。要回應嗎？點亮起的卡`;btn('不發動',()=>act(null));return}
   if(q.kind==='mulligan'||q.kind==='choose'){
     const onBoard=!q.cards&&q.kind==='choose'&&q.options.every(o=>typeof o==='string'?o!=='yes':el(o));
-    if(onBoard){t.textContent=q.prompt+(q.max>1?`（已選 ${picks.length}）`:'');if(q.max>1||q.min===0)btn('確定',()=>picks.length>=q.min?act(picks):toast(`至少選 ${q.min} 個`));return}
+    if(onBoard){t.textContent=q.prompt+(q.max>1?`（已選 ${picks.length}）`:'');if(q.max>1||q.min===0)btn(picks.length||q.min?'確定':'不選擇',()=>picks.length>=q.min?act(picks):toast(`至少選 ${q.min} 個`));return}
     if($('modal').dataset.q)return;$('modal').dataset.q='1';
     if(q.options[0]==='yes'){const b=modal(`<h2>${esc(q.prompt)}</h2><div class="row"><button class="big" data-y>送回</button><button data-n>不要</button></div>`,{close:false});b.querySelector('[data-y]').onclick=()=>act(['yes']);b.querySelector('[data-n]').onclick=()=>act([]);return}
     const one=q.cards&&q.min===1&&q.max===1,cid=o=>q.cards?.[o]||V.me.hand.find(u=>u.uid===o)?.cid,S=new Set,b=modal(`<h2>${esc(q.prompt)}</h2><div class="pickset">${q.options.map(o=>`<button data-o="${o}" data-c="${esc(cid(o))}" aria-pressed="false">${cardHTML(db[cid(o)])}</button>`).join('')}</div><div class="row" ${one?'hidden':''}><button class="big" data-ok>${q.kind==='mulligan'?'保留全部':'確定'}</button></div>`,{close:false}),ok=b.querySelector('[data-ok]'),upd=()=>{ok.disabled=S.size<q.min;if(q.kind==='mulligan')ok.textContent=S.size?`更換 ${S.size} 張`:'保留全部'};upd();
@@ -199,7 +199,7 @@ function boardClick(e){
   const u=b&&+b.dataset.u,C=b&&db[b.dataset.c];
   if(q&&sel?.step==='slot'&&s?.classList.contains('pick'))return act(sel.go(+s.dataset.s.split(':')[2]));
   if(q&&sel?.step==='base'){if(b&&sel.bases.includes(u)){const x=sel;sel={uid:x.uid,step:'slot',zone:'ex',go:i=>({a:'extra',uid:x.uid,base:u,slot:i})};render()}return}
-  if(q?.kind==='choose'&&!q.cards){const o=u&&q.options.includes(u)?u:s&&q.options.includes(s.dataset.s)?s.dataset.s:null;if(o!==null){if(q.max===1&&q.min===1)return act([o]);picks=picks.includes(o)?picks.filter(x=>x!==o):picks.length<q.max?[...picks,o]:picks;return render()}}
+  if(q?.kind==='choose'&&!q.cards){const o=u&&q.options.includes(u)?u:s&&q.options.includes(s.dataset.s)?s.dataset.s:null;if(o!==null){if(q.max===1&&q.min===1)return act([o]);picks=picks.includes(o)?picks.filter(x=>x!==o):picks.length<q.max?[...picks,o]:q.max===1?[o]:picks;return render()}}
   if(q?.kind==='battle'){const at=q.can.attack;if(sel&&at.find(x=>x.uid===sel.uid)?.targets.includes(u))return act({a:'attack',uid:sel.uid,target:u});if(at.some(x=>x.uid===u)){sel=sel?.uid===u?null:{uid:u};FX.sound('click');return render()}}
   if(!b)return;const I=[];
   if(q?.kind==='main'){if(q.can.act.includes(u))I.push([`發動效果（費用 ${db[b.dataset.c].ecost||0}）`,()=>act({a:'act',uid:u})]);if(q.can.pos.includes(u))I.push([b.classList.contains('def')?'改為攻擊表示':'改為守備表示',()=>act({a:'pos',uid:u})])}

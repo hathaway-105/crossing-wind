@@ -4,7 +4,7 @@ const D='public/cards/',at=(t,n)=>n<t.length?t[n]:t.at(-1);
 /* 傷害與回復不是線性：低數值幾乎沒有作用，達到門檻後才快速上升 */
 const DMG=[0,.5,1.5,2.5,3.5,4,5],HEAL=[0,.3,.8,1.5,2],FACE=n=>n*(n+1)/6,FACET=[0,2.5,6,11,17],GAIN=n=>n*(n+1)/12;
 const KW={union:()=>2,pierce:()=>2,fight:()=>1.5,quick:()=>1.5,raid:()=>3,chase:()=>4,shield:n=>1.5*n,resist:n=>n,stealth:n=>n,regen:n=>n/2};
-const TO={allOpp:2.5,allAlly:2,allBoth:2,adjAlly:1.3,self:.5,attacker:.8};
+const TO={allOpp:2.5,allAlly:2,allBoth:2,any:1,adjAlly:1.3,self:.5,attacker:.8};
 function op(o,when){const n=o.n||1,f=o.filter||{};let v={
  dmg:()=>at(DMG,n),heal:()=>at(HEAL,n),mend:()=>at(HEAL,n)+.5,face:()=>FACE(n),gain:()=>GAIN(n),atk:()=>1.5*n,kw:()=>KW[o.kw](n),seal:()=>1.5*n,bind:()=>2*n,void:()=>5,bounce:()=>3,return:()=>5,
  destroy:()=>(f.maxHp?at(DMG,f.maxHp):f.maxCost?f.maxCost<=3?3.5:4.5:5)*n,draw:()=>2.5*n,search:()=>f.maxCost?2:3,visit:()=>n<=2?1.5:n===3?2:2.5,over:()=>4*n,cost:()=>n,neg:()=>4,move:()=>.5,pos:()=>1,mill:()=>.5*n,revive:()=>2.5,recycle:()=>.5,raise:()=>6,discard:()=>2.5*n,toDeck:()=>.5}[o.op]();

@@ -9,9 +9,9 @@ const OPKW={destroy:'破壞',seal:'侵入',bind:'障礙',search:'檢索',visit:'
 export const kwText=(k,n)=>KW[k]+(NUMKW.has(k)?' '+n:'');
 
 /* ---------- 卡片文字：由效果資料自動產生，文字與實際效果永遠一致 ---------- */
-const TO={self:'此卡',opp:'1 名對手角色',ally:'1 名我方角色',other:'1 名其他我方角色',allOpp:'所有對手角色',allAlly:'所有我方角色',adjAlly:'相鄰的我方角色',colOpp:'同縱列的對手角色',attacker:'攻擊的角色',allBoth:'雙方場上所有角色'};
+const TO={self:'此卡',opp:'1 名對手角色',ally:'1 名我方角色',other:'1 名其他我方角色',allOpp:'所有對手角色',allAlly:'所有我方角色',adjAlly:'相鄰的我方角色',colOpp:'同縱列的對手角色',attacker:'攻擊的角色',allBoth:'雙方場上所有角色',any:'場上任意 1 張卡'};
 export function filterText(f={}){
-  return (f.not?`「${f.not}」以外的`:'')+(f.attr?ATTR[f.attr]+'色':'')+(f.field?`「${f.field}」`:'')+(f.race||'')+(f.type||'')+(f.maxCost!=null?`費用 ${f.maxCost} 以下的`:'')+(f.minCost?`費用 ${f.minCost} 以上的`:'')+(f.kw?`持有${KW[f.kw]}的`:'')+(f.minLife?`生命 ${f.minLife} 以上的`:'')+(f.maxHp?`剩餘生命 ${f.maxHp} 以下的`:'')+(f.kind?KIND[f.kind]:'角色')+'卡';
+  return (f.notField?`「${f.notField}」以外的`:'')+(f.not?`「${f.not}」以外的`:'')+(f.attr?ATTR[f.attr]+'色':'')+(f.field?`「${f.field}」`:'')+(f.race||'')+(f.type||'')+(f.maxCost!=null?`費用 ${f.maxCost} 以下的`:'')+(f.minCost?`費用 ${f.minCost} 以上的`:'')+(f.kw?`持有${KW[f.kw]}的`:'')+(f.minLife?`生命 ${f.minLife} 以上的`:'')+(f.maxHp?`剩餘生命 ${f.maxHp} 以下的`:'')+(f.kind?KIND[f.kind]:'角色')+'卡';
 }
 function opText(o){
   const w=o.filter&&filterText(o.filter).slice(0,-1),n=o.n,t=w&&o.to==='allBoth'?'雙方場上所有'+w:w&&o.to==='allAlly'?'所有我方'+w:w&&{opp:1,allOpp:1}[o.to]?(o.to==='opp'?' 1 名':'所有')+w.replace(/角色$/,'對手角色'):w&&o.to==='ally'?' 1 名我方'+w:(TO[o.to]||'').replace(/^1/,' 1')+(w&&o.to?`（${w}）`:'');
@@ -27,8 +27,8 @@ function opText(o){
     case 'void':return `使${t}無效`;
     case 'move':return `移動${t}到同區的空格`;
     case 'bounce':return `將${t}送回手牌`;
-    case 'return':return `將${t}送回牌組並洗牌`;
-    case 'recycle':return `將墓地 1 張${filterText(o.filter)}送回牌組並洗牌`;
+    case 'return':return `${o.may?'可以':''}將${t}送回牌組並洗牌`;
+    case 'recycle':return `將墓地 ${n||1} 張${filterText(o.filter)}送回牌組並洗牌`;
     case 'mend':return `${t}檢修 ${n}，生命已滿的改為獲得護盾 1（最多到 1）`;
     case 'pos':return `變更${t}的表示形式`;
     case 'face':return `對對手玩家造成 ${n} 點傷害`;
@@ -77,7 +77,7 @@ export function checkDeck(db,d){
   for(const i in cnt)if(cnt[i]>(db[i].kind==='extra'?RULE.extraCopies:RULE.copies))return `「${db[i].name}」超過張數上限`;
   return null;
 }
-export const match=(c,f={})=>(!f.not||c.name!==f.not)&&(!f.attr||c.attr===f.attr)&&(!f.field||c.name.includes(f.field))&&(!f.race||c.race===f.race)&&(!f.type||c.type===f.type)&&(f.maxCost==null||(c.kind!=='extra'&&c.cost<=f.maxCost))&&(!f.minCost||c.cost>=f.minCost)&&(!f.kw||!!(c.kw&&c.kw[f.kw]))&&(!f.minLife||(c.life||0)>=f.minLife)&&(f.kind?c.kind===f.kind:(c.kind==='char'||c.kind==='extra'));
+export const match=(c,f={})=>(!f.notField||!c.name.includes(f.notField))&&(!f.not||c.name!==f.not)&&(!f.attr||c.attr===f.attr)&&(!f.field||c.name.includes(f.field))&&(!f.race||c.race===f.race)&&(!f.type||c.type===f.type)&&(f.maxCost==null||(c.kind!=='extra'&&c.cost<=f.maxCost))&&(!f.minCost||c.cost>=f.minCost)&&(!f.kw||!!(c.kw&&c.kw[f.kw]))&&(!f.minLife||(c.life||0)>=f.minLife)&&(f.kind?c.kind===f.kind:(c.kind==='char'||c.kind==='extra'));
 function rngOf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 export class Game{
@@ -149,6 +149,7 @@ export class Game{
       case 'other':r=this.units(p).filter(u=>u!==src);break;
       case 'allOpp':r=this.units(1-p);break;
       case 'allAlly':r=this.units(p);break;
+      case 'any':r=[1-p,p].flatMap(q=>[...this.units(q),...this.P[q].skills.filter(Boolean)]);break;
       case 'allBoth':r=[...this.units(p),...this.units(1-p)];break;
       case 'adjAlly':r=S?this.units(p).filter(u=>this.adj(S,this.find(u.uid))):[];break;
       case 'colOpp':r=S?this.units(1-p).filter(u=>this.cell(S)[0]===this.cell(this.find(u.uid))[0]):[];break;
@@ -293,6 +294,8 @@ export class Game{
       if(this.over)return;let T=[];
       if(o.to){T=this.cands(o,p,src,x.att);
         if(['opp','ally','other'].includes(o.to)&&T.length>(o.n>1&&o.op==='destroy'?o.n:1)){const k=o.op==='destroy'&&o.n||1,good=['heal','kw'].includes(o.op)||(o.op==='atk'&&o.n>0);const a=yield*this.choose(p,T.map(u=>u.uid),k,k,`「${x.name}」：${opText(o)}`,good);T=T.filter(u=>a.includes(u.uid))}}
+      /* 可以選擇不做的處理：不選就停止這個效果剩下的部分 */
+      if(o.to==='any'){const a=yield*this.choose(p,T.map(u=>u.uid),o.may?0:1,1,`「${x.name}」：${opText(o)}`,false);T=T.filter(u=>a.includes(u.uid));if(!T.length)break}
       switch(o.op){
         case 'dmg':for(const u of T){const r=this.kw(u,'resist');this.hurt(u,o.n-r,'effect')}break;
         case 'destroy':for(const u of T){if(this.kw(u,'resist')){u.kw.resist--;this.emit('guard',{uid:u.uid})}else this.kill(u,'effect')}break;
@@ -319,9 +322,9 @@ export class Game{
         case 'raise':{const pool=P.grave.filter(u=>match(this.c(u),o.filter)),s=P.chars.indexOf(null);if(!pool.length||s<0)break;
           const a=yield*this.ask(p,'choose',{options:pool.map(u=>u.uid),min:1,max:1,prompt:`「${x.name}」：選擇召喚到場上的角色`,good:true,cards:Object.fromEntries(pool.map(u=>[u.uid,u.cid]))}),[u]=P.grave.splice(P.grave.findIndex(u=>u.uid===a[0]),1);
           this.enter(u,'def');P.chars[s]=u;P.summons++;this.emit('summon',{p,uid:u.uid,cid:u.cid});this.say(`「${this.c(u).name}」從墓地回到場上`);break}
-        case 'recycle':{const pool=P.grave.filter(u=>match(this.c(u),o.filter));if(!pool.length)break;
-          const a=yield*this.ask(p,'choose',{options:pool.map(u=>u.uid),min:1,max:1,prompt:`「${x.name}」：選擇送回牌組的卡`,good:true,cards:Object.fromEntries(pool.map(u=>[u.uid,u.cid]))}),i=P.grave.findIndex(u=>u.uid===a[0]),[u]=P.grave.splice(i,1);
-          P.deck.push({uid:u.uid,cid:u.cid,owner:u.owner});this.shuffle(P.deck);this.say(`${P.name} 將「${this.c(u).name}」送回牌組`);break}
+        case 'recycle':{const pool=P.grave.filter(u=>match(this.c(u),o.filter));if(!pool.length)break;const k=Math.min(o.n||1,pool.length);
+          const a=yield*this.ask(p,'choose',{options:pool.map(u=>u.uid),min:k,max:k,prompt:`「${x.name}」：選擇送回牌組的卡`,good:true,cards:Object.fromEntries(pool.map(u=>[u.uid,u.cid]))});
+          for(const id of a){const[u]=P.grave.splice(P.grave.findIndex(u=>u.uid===id),1);P.deck.push({uid:u.uid,cid:u.cid,owner:u.owner});this.say(`${P.name} 將「${this.c(u).name}」送回牌組`)}this.shuffle(P.deck);break}
         case 'search':case 'revive':case 'visit':{
           const Z=o.op==='revive'?P.grave:P.deck,top=o.op==='visit'?Z.splice(-o.n).reverse():null,pool=(top||Z).filter(u=>o.op==='visit'||(match(this.c(u),o.filter)&&this.c(u).kind!=='extra'));
           const seen={};for(const u of pool)seen[u.uid]=u.cid;
@@ -369,7 +372,8 @@ export function aiMove(g,p){
   if(q.kind==='respond'){const s=q.options.map(i=>P.hand.find(u=>u.uid===i)).filter(Boolean);return g.rng()<.75?(s[0]?.uid??q.options[0]):null}
   if(q.kind==='choose'){
     if(q.options[0]==='yes')return['yes'];
-    if(q.cards)return[[...q.options].sort((a,b)=>score(g.db[q.cards[b]])-score(g.db[q.cards[a]]))[0]];
+    if(q.cards)return[...q.options].sort((a,b)=>score(g.db[q.cards[b]])-score(g.db[q.cards[a]])).slice(0,Math.max(1,q.min));
+    if(q.min===0&&q.max===1&&!q.good){const w=i=>C(U(i)).life?val(U(i)):6;return q.options.filter(i=>g.find(i).p!==p).sort((a,b)=>w(b)-w(a)).slice(0,1)}
     if(q.min===0)return q.options;
     const o=[...q.options];
     if(typeof o[0]==='string')return[o[Math.floor(g.rng()*o.length)]];
@@ -382,7 +386,7 @@ export function aiMove(g,p){
     const hand=i=>P.hand.find(u=>u.uid===i);
     const s=can.summon.map(hand).sort((a,b)=>C(b).cost-C(a).cost)[0],k=can.skill.map(hand).sort((a,b)=>C(b).cost-C(a).cost)[0];
     if(k&&(!s||C(k).cost>=C(s).cost||g.units(p).length>=4))return{a:'skill',uid:k.uid};
-    if(s){const free=P.chars.map((v,i)=>v?-1:i).filter(i=>i>=0);return{a:'summon',uid:s.uid,slot:free[Math.floor(g.rng()*free.length)],pos:C(s).atk<=1&&C(s).life>=4?'def':'atk'}}
+    if(s){const free=P.chars.map((v,i)=>v?-1:i).filter(i=>i>=0);return{a:'summon',uid:s.uid,slot:free[Math.floor(g.rng()*free.length)],pos:C(s).atk<=1&&C(s).life>=4&&!C(s).ecost?'def':'atk'}}
     if(can.act.length)return{a:'act',uid:can.act[0]};
     const d=can.pos.map(U).find(u=>u.pos==='def'&&g.atk(u)>=2);if(d)return{a:'pos',uid:d.uid};
     return{a:can.battle?'battle':'end'}}

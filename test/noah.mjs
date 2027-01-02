@@ -6,15 +6,19 @@ const rich=g=>{g.P.forEach(P=>{P.cap=P.cost=15})},hand=(g,p,c)=>g.P[p].hand.find
 const act=(g,p,a)=>{const e=g.submit(p,a);assert(!e,e)},redo=g=>{g.pending.can=g.mainCan(g.pending.player)};
 const put=(g,p,c)=>{rich(g);redo(g);const u=hand(g,p,c);act(g,p,{a:'summon',uid:u.uid,slot:g.P[p].chars.indexOf(null),pos:'atk'});return g.P[p].chars.find(x=>x?.uid===u.uid)};
 const names=a=>a.map(u=>u.cid);let g,a,b;
-// 諾亞：亡語檢索 3 費以下，含反轉諾亞、不含救世者
-g=mk([n(1),'red-019','red-019','red-019','red-019','red-019',n(3),n(4),n(2)],[]);a=put(g,0,n(1));g.kill(a,'battle');act(g,0,{a:'pos',uid:0}===0||{a:'end'});
-if(g.pending.kind==='choose'){assert.deepEqual(Object.values(g.pending.cards).sort(),[n(2),n(3)]);act(g,0,[+Object.keys(g.pending.cards).find(k=>g.pending.cards[k]===n(3))]);assert(hand(g,0,n(3)))}else assert.fail('沒有檢索');
-// 末日訪問者：墓地的其他諾亞角色回牌組
-g=mk([n(2)],[]);g.P[0].grave.push(g.mk(n(2),0),g.mk(n(3),0),g.mk(n(7),0),g.mk('blue-002',0));a=put(g,0,n(2));g.kill(a,'battle');act(g,0,{a:'end'});assert.deepEqual(Object.values(g.pending.cards),[n(3)]);act(g,0,g.pending.options);assert(names(g.P[0].deck).includes(n(3)));
-// 救世者：登場使對手角色無效；方舟：疊放、代價、發動、亡語
-g=mk(['red-019',n(4),n(1),'red-019','red-019'],['blue-001',n(1)],[n(5)]);act(g,0,{a:'end'});b=put(g,1,n(1));act(g,1,{a:'end'});a=put(g,0,n(4));assert(b.void);
+// 諾亞：亡語檢索 2 費以下的藍色角色
+g=mk([n(1),'red-019','red-019','red-019','red-019','red-019',n(3),n(4),n(2),'blue-013','blue-002'],[]);a=put(g,0,n(1));g.kill(a,'battle');act(g,0,{a:'end'});
+assert.equal(g.pending.kind,'choose');assert.deepEqual(Object.values(g.pending.cards).sort(),['blue-002',n(2)],'只找 2 費以下的藍色角色');act(g,0,[g.pending.options[0]]);
+// 末日訪問者：墓地 2 張「諾亞」以外的角色回牌組並抽 1；不足 2 張時有幾張洗幾張
+for(const ex of[['blue-002','red-019','blue-003'],['blue-002']]){g=mk([n(2)],[]);g.P[0].grave.push(g.mk(n(3),0),g.mk('blue-028',0),...ex.map(c=>g.mk(c,0)));a=put(g,0,n(2));const H=g.P[0].hand.length,K=g.P[0].deck.length;g.kill(a,'battle');act(g,0,{a:'end'});const k=Math.min(2,ex.length);assert.equal(g.pending.min,k);assert.equal(g.pending.max,k);assert.deepEqual(Object.values(g.pending.cards).sort(),[...ex].sort());act(g,0,g.pending.options.slice(0,k));assert.equal(g.P[0].deck.length,K+k-1);assert.equal(g.P[0].hand.length,H+1);assert(names(g.P[0].grave).includes(n(3)))}
+// 救世者：支付 3 費發動，使對手角色無效；方舟：疊放、代價、發動、亡語
+g=mk(['red-019',n(4),n(1),'red-019','red-019'],['blue-001',n(1)],[n(5)]);act(g,0,{a:'end'});b=put(g,1,n(1));act(g,1,{a:'end'});a=put(g,0,n(4));assert(!b.void);redo(g);{const c=g.P[0].cost;act(g,0,{a:'act',uid:a.uid});assert(b.void);assert.equal(g.P[0].cost,c-3)}
 redo(g);assert(!g.pending.can.extra.length,'本回合上場的角色不能當基底');a.since--;redo(g);let x=g.pending.can.extra[0];assert(x);act(g,0,{a:'extra',uid:x.uid,base:a.uid,slot:1});assert.equal(g.pending.kind,'choose');const d=hand(g,0,n(1));act(g,0,[d.uid]);const ark=g.P[0].ex[1];assert.equal(ark.cid,n(5));assert(!g.canAttack(ark),'召喚當回合不能攻擊');g.turn++;assert(g.canAttack(ark));g.turn--;assert.equal(g.P[0].summons,2);
-redo(g);act(g,0,{a:'act',uid:ark.uid});act(g,0,[d.uid]);assert(names(g.P[0].deck).includes(n(1)));const before=g.P[1].deck.length;g.kill(ark,'battle');act(g,0,{a:'end'});assert(!g.find(b.uid));assert(g.P[1].deck.length>=before);assert(!g.P[1].grave.some(u=>u.uid===b.uid));
+redo(g);act(g,0,{a:'act',uid:ark.uid});act(g,0,[d.uid]);assert(names(g.P[0].deck).includes(n(1)));const before=g.P[1].deck.length;const sk={...g.mk('red-033',1),used:false,kw:{},layers:[],seal:0,bind:0};g.P[1].skills[0]=sk;g.kill(ark,'battle');act(g,0,{a:'end'});assert.equal(g.pending.min,0);assert(g.pending.options.includes(sk.uid)&&g.pending.options.includes(b.uid));const h1=g.P[0].hand.length;act(g,0,[b.uid]);assert.equal(g.P[0].hand.length,h1+1);assert(!g.find(b.uid));assert(g.P[1].deck.length>=before);assert(!g.P[1].grave.some(u=>u.uid===b.uid));
+// 方舟亡語：選技能卡、或選擇不做（不做就不抽牌）
+for(const pick of[1,0]){g=mk([],[]);const k={...g.mk(n(5),0),am:0,dmg:0,kw:{},layers:[],pos:'atk'};g.P[0].ex[0]=k;const t={...g.mk('red-033',1),kw:{},layers:[]};g.P[1].skills[2]=t;const h=g.P[0].hand.length,d1=g.P[1].deck.length;g.kill(k,'battle');act(g,0,{a:'end'});assert.deepEqual(g.pending.options,[t.uid]);act(g,0,pick?[t.uid]:[]);assert.equal(!!g.find(t.uid),!pick);assert.equal(g.P[0].hand.length,h+pick);if(pick)assert(names(g.P[1].deck).includes('red-033')||names(g.P[1].hand).includes('red-033'))}
+// 電腦：只有我方卡可選時不選；有對手卡時選對手的
+{const set=(p,c)=>{const u={...g.mk(c,p),am:0,dmg:0,kw:{},layers:[],pos:'atk'};g.P[p].chars[g.P[p].chars.indexOf(null)]=u;return u};for(const opp of[0,1]){g=mk([],[]);const k={...g.mk(n(5),0),am:0,dmg:0,kw:{},layers:[],pos:'atk'};g.P[0].ex[0]=k;set(0,n(1));set(0,n(2));const t=opp&&set(1,n(3));g.kill(k,'battle');act(g,0,{a:'end'});assert.deepEqual(aiMove(g,0),opp?[t.uid]:[])}}
 // 大洪水：對手召喚 2 名後，下一次行動可發動；雙方 4 費以下回手牌
 g=mk([n(6),n(1)],[n(1),n(2),'red-024',n(3)]);rich(g);a=put(g,0,n(1));act(g,0,{a:'end'});put(g,1,n(1));g.P[0].cost=4;assert.equal(g.pending.kind,'main');b=put(g,1,'red-024');
 while(g.pending.kind==='choose')act(g,1,g.pending.options.slice(0,1));assert(!(g.P[1].summons<2));g.P[0].cost=4;

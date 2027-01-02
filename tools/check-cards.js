@@ -2,7 +2,7 @@
 import fs from 'fs';import{KW,KIND,ATTR,cardText}from'../public/engine.js';
 const ix=JSON.parse(fs.readFileSync('public/cards/index.json')),ids=new Set,er=[],warn=[];let n=0;
 const OPS='dmg destroy heal atk kw seal bind void move bounce pos face gain draw search visit over cost mill revive discard neg toDeck return recycle mend raise'.split(' '),WH=['summon','act','death','start','end','play'],ONS=['attack','summon','extra','skill','effect','counter'];
-const TO='self opp ally other allOpp allAlly adjAlly colOpp attacker allBoth'.split(' '),NEED='dmg destroy heal atk kw seal bind void move bounce pos return mend'.split(' '),NUM='dmg heal atk seal bind face gain draw visit over cost mill discard mend'.split(' ');
+const TO='self opp ally other allOpp allAlly adjAlly colOpp attacker allBoth any'.split(' '),NEED='dmg destroy heal atk kw seal bind void move bounce pos return mend'.split(' '),NUM='dmg heal atk seal bind face gain draw visit over cost mill discard mend'.split(' ');
 for(const f of ix.packs)for(const c of JSON.parse(fs.readFileSync('public/cards/'+f))){n++;const e=m=>er.push(`${f} ${c.id||'?'} ${c.name||''}：${m}`);
   if(!/^[a-z0-9-]+$/.test(c.id||''))e('id 只能用小寫英數與 -');if(ids.has(c.id))e('id 重複');ids.add(c.id);
   if(!c.name)e('缺少 name');if(!ATTR[c.attr])e('attr 錯誤');if(!KIND[c.kind])e('kind 錯誤');if(!Number.isInteger(c.cost)||c.cost<0||c.cost>20)e('cost 須為 0–20');
