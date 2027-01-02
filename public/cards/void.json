@@ -1,0 +1,18 @@
+[
+{"id":"void-001","name":"虛海軍團 一進位制","kind":"char","cost":1,"ecost":0,"atk":2,"life":1,"type":"攻擊型","kw":{},"effects":[{"when":"death","ops":[{"op":"destroy","to":"opp","filter":{"maxHp":1}}]}],"attr":"red","race":"機械種"},
+{"id":"void-002","name":"虛海軍團 二進位制","kind":"char","cost":2,"ecost":0,"atk":3,"life":1,"type":"攻擊型","kw":{},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"opp","filter":{"maxHp":1}}]}],"attr":"red","race":"機械種"},
+{"id":"void-003","name":"虛海軍團 三進位制","kind":"char","cost":2,"ecost":0,"atk":2,"life":2,"type":"均衡型","kw":{},"effects":[{"when":"death","ops":[{"op":"search","filter":{"field":"虛海軍團","maxCost":3}}]}],"attr":"red","race":"機械種"},
+{"id":"void-004","name":"虛海軍團 四進位制","kind":"char","cost":3,"ecost":0,"atk":4,"life":2,"type":"攻擊型","kw":{"pierce":1},"effects":[],"attr":"red","race":"機械種"},
+{"id":"void-005","name":"虛海軍團 八進位制","kind":"char","cost":4,"ecost":0,"atk":5,"life":2,"type":"攻擊型","kw":{},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"opp","filter":{"maxCost":3}}]}],"attr":"red","race":"機械種"},
+{"id":"void-006","name":"虛海軍團 十進位制","kind":"char","cost":5,"ecost":0,"atk":5,"life":3,"type":"攻擊型","kw":{},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"opp"}]}],"attr":"red","race":"機械種"},
+{"id":"void-007","name":"虛海軍團 十二進位制","kind":"char","cost":6,"ecost":0,"atk":7,"life":3,"type":"攻擊型","kw":{"pierce":1},"effects":[{"when":"death","ops":[{"op":"destroy","to":"opp","filter":{"maxCost":5}}]}],"attr":"red","race":"機械種"},
+{"id":"void-008","name":"虛海軍團 十六進位制","kind":"char","cost":7,"ecost":0,"atk":7,"life":4,"type":"攻擊型","kw":{},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"allOpp","filter":{"maxCost":3}}]}],"attr":"red","race":"機械種"},
+{"id":"void-009","name":"虛海軍團 步戰機","kind":"extra","cost":0,"ecost":0,"atk":5,"life":2,"type":"攻擊型","kw":{"chase":1},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"opp","filter":{"maxHp":2}}]}],"base":{"field":"虛海軍團","minCost":2},"pay":{"discard":1},"attr":"red","race":"機械種"},
+{"id":"void-010","name":"虛海軍團 重砲機","kind":"extra","cost":0,"ecost":1,"atk":7,"life":4,"type":"攻擊型","kw":{"resist":1},"effects":[{"when":"act","ops":[{"op":"destroy","to":"opp","filter":{"maxCost":3}}]}],"base":{"field":"虛海軍團","minCost":3},"pay":{"discard":1},"attr":"red","race":"機械種"},
+{"id":"void-011","name":"虛海軍團 演算虛鯨","kind":"extra","cost":0,"ecost":0,"atk":8,"life":4,"type":"攻擊型","kw":{},"effects":[{"when":"summon","ops":[{"op":"destroy","to":"opp"}]},{"when":"death","ops":[{"op":"face","n":3}]}],"base":{"field":"虛海軍團","minCost":5},"pay":{"discard":1,"life":2},"attr":"red","race":"機械種"},
+{"id":"void-012","name":"虛海軍團 死局","attr":"red","kind":"counter","cost":4,"trigger":{"on":["attack"],"by":"opp"},"effects":[{"when":"play","ops":[{"op":"neg"},{"op":"destroy","to":"attacker"}]}]},
+{"id":"void-013","name":"虛海軍團 再起","attr":"red","kind":"counter","cost":3,"trigger":{"on":["attack","skill","effect"],"by":"opp"},"effects":[{"when":"play","ops":[{"op":"raise","filter":{"field":"虛海軍團","maxCost":3,"kind":"char"}}]}]},
+{"id":"void-014","name":"虛海軍團 抗衡","attr":"red","kind":"counter","cost":2,"trigger":{"on":["skill","effect","counter"],"by":"opp"},"cond":[{"c":"field","field":"虛海軍團"}],"effects":[{"when":"play","ops":[{"op":"neg"}]}]},
+{"id":"void-015","name":"虛海軍團的開闢","attr":"red","kind":"skill","cost":3,"effects":[{"when":"play","ops":[{"op":"search","filter":{"field":"虛海軍團","kind":"char"}},{"op":"mill","n":3}]}]},
+{"id":"void-016","name":"虛海軍團之禍","attr":"red","kind":"skill","cost":5,"cond":[{"c":"field","field":"虛海軍團"}],"effects":[{"when":"play","ops":[{"op":"destroy","to":"ally","filter":{"field":"虛海軍團"}},{"op":"destroy","to":"opp","n":2}]}]}
+]

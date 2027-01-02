@@ -11,13 +11,14 @@ export const kwText=(k,n)=>KW[k]+(NUMKW.has(k)?' '+n:'');
 /* ---------- 卡片文字：由效果資料自動產生，文字與實際效果永遠一致 ---------- */
 const TO={self:'此卡',opp:'1 名對手角色',ally:'1 名我方角色',other:'1 名其他我方角色',allOpp:'所有對手角色',allAlly:'所有我方角色',adjAlly:'相鄰的我方角色',colOpp:'同縱列的對手角色',attacker:'攻擊的角色',allBoth:'雙方場上所有角色'};
 export function filterText(f={}){
-  return (f.not?`「${f.not}」以外的`:'')+(f.attr?ATTR[f.attr]+'色':'')+(f.field?`「${f.field}」`:'')+(f.race||'')+(f.type||'')+(f.maxCost!=null?`費用 ${f.maxCost} 以下的`:'')+(f.minCost?`費用 ${f.minCost} 以上的`:'')+(f.kw?`持有${KW[f.kw]}的`:'')+(f.minLife?`生命 ${f.minLife} 以上的`:'')+(f.kind?KIND[f.kind]:'角色')+'卡';
+  return (f.not?`「${f.not}」以外的`:'')+(f.attr?ATTR[f.attr]+'色':'')+(f.field?`「${f.field}」`:'')+(f.race||'')+(f.type||'')+(f.maxCost!=null?`費用 ${f.maxCost} 以下的`:'')+(f.minCost?`費用 ${f.minCost} 以上的`:'')+(f.kw?`持有${KW[f.kw]}的`:'')+(f.minLife?`生命 ${f.minLife} 以上的`:'')+(f.maxHp?`剩餘生命 ${f.maxHp} 以下的`:'')+(f.kind?KIND[f.kind]:'角色')+'卡';
 }
 function opText(o){
-  const w=o.filter&&filterText(o.filter).slice(0,-1),n=o.n,t=w&&o.to==='allBoth'?'雙方場上所有'+w:w&&o.to==='allAlly'?'所有我方'+w:(TO[o.to]||'')+(w&&o.to?`（${w}）`:'');
+  const w=o.filter&&filterText(o.filter).slice(0,-1),n=o.n,t=w&&o.to==='allBoth'?'雙方場上所有'+w:w&&o.to==='allAlly'?'所有我方'+w:w&&{opp:1,allOpp:1}[o.to]?(o.to==='opp'?' 1 名':'所有')+w.replace(/角色$/,'對手角色'):w&&o.to==='ally'?' 1 名我方'+w:(TO[o.to]||'').replace(/^1/,' 1')+(w&&o.to?`（${w}）`:'');
   switch(o.op){
     case 'dmg':return `對${t}造成 ${n} 點傷害`;
-    case 'destroy':return `破壞${t}`;
+    case 'destroy':return `破壞${n>1?t.replace('1',n):t}`;
+    case 'raise':return `將墓地 1 張${filterText(o.filter)}以守備表示召喚到場上，不觸發登場`;
     case 'heal':return `對${t}檢修 ${n}`;
     case 'atk':return `${t}攻擊力 ${n>0?'+':''}${n}`;
     case 'kw':return `賦予${t}「${kwText(o.kw,n)}」`;
@@ -49,7 +50,7 @@ const WHEN={summon:'登場',act:'發動',death:'亡語',start:'我方回合開�
 const ON={attack:'宣言攻擊',summon:'召喚角色',extra:'進行額外召喚',skill:'使用技能',effect:'發動效果',counter:'發動反擊卡'};
 export function cardText(c){
   const L=[];
-  if(c.trigger)L.push(`［條件］${c.trigger.by==='self'?'我方':'對手'}${c.trigger.on.length>=5?'進行行動':c.trigger.on.map(x=>ON[x]).join('或')}時。`);
+  if(c.trigger)L.push(`［條件］${c.trigger.by==='self'?'我方':'對手'}${c.trigger.on.length>=5?'進行行動':c.trigger.on.map(x=>ON[x]).join('或').replace(/或(?=.*或)/g,'、')}時。`);
   if(c.cond)L.push('［條件］'+c.cond.map(condText).join('，且')+'。');
   if(c.base)L.push(`［條件］疊在 1 張我方${filterText(c.base)}上。`);
   if(c.pay)L.push('［代價］'+[c.pay.discard&&`捨棄 ${c.pay.discard} 張手牌`,c.pay.life&&`失去 ${c.pay.life} 點生命`,c.pay.cost&&`支付 ${c.pay.cost} 點費用`].filter(Boolean).join('，')+'。');
@@ -138,7 +139,7 @@ export class Game{
   targetable(u,by){return this.find(u.uid).p===by||!this.kw(u,'stealth')}
   cond(p,cs){return(cs||[]).every(c=>{const P=this.P[p];return c.c==='grave'?P.grave.length>=c.n:c.c==='allies'?this.units(p).length>=c.n:c.c==='opps'?this.units(1-p).length>=c.n:c.c==='field'?this.units(p).some(u=>this.c(u).name.includes(c.field)):c.c==='life'?P.life<=c.n:c.c==='summons'?(this.P[1-p].summons||0)>=c.n:c.c==='cap'?P.cap>=c.n:true})}
   cands(o,p,src,att){
-    const S=src&&this.find(src.uid),ok=u=>!o.filter||match(this.c(u),o.filter);let r=[];
+    const S=src&&this.find(src.uid),ok=u=>!o.filter||match(this.c(u),o.filter)&&(!o.filter.maxHp||this.hp(u)<=o.filter.maxHp);let r=[];
     switch(o.to){
       case 'self':r=S?[S.u]:[];break;
       case 'opp':r=this.units(1-p).filter(u=>this.targetable(u,p));break;
@@ -154,7 +155,7 @@ export class Game{
     r=r.filter(ok);if(o.op==='heal')r=r.filter(u=>u.dmg>0);if(o.op==='move')r=r.filter(u=>{const l=this.find(u.uid);return this.P[l.p][l.z].includes(null)});
     return r}
   usable(p,ops,src,att){ // 至少有一項處理能生效才可發動
-    return ops.some(o=>o.to?this.cands(o,p,src,att).length>0:o.op==='search'?this.P[p].deck.some(x=>match(this.c(x),o.filter)):o.op==='revive'||o.op==='recycle'?this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='over'?this.P[p].cap<RULE.capMax:['draw','visit','mill'].includes(o.op)?this.P[p].deck.length>0:o.op==='discard'?this.P[1-p].hand.length>0:true)}
+    return ops.some(o=>o.to?this.cands(o,p,src,att).length>0:o.op==='search'?this.P[p].deck.some(x=>match(this.c(x),o.filter)):o.op==='revive'||o.op==='recycle'?this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='raise'?this.P[p].chars.includes(null)&&this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='over'?this.P[p].cap<RULE.capMax:['draw','visit','mill'].includes(o.op)?this.P[p].deck.length>0:o.op==='discard'?this.P[1-p].hand.length>0:true)}
   actEff(u){return(this.c(u).effects||[]).find(e=>e.when==='act')}
   canAct(p,u,att){const e=this.actEff(u);return!!e&&!u.void&&!u.seal&&!u.used&&u.pos!=='def'&&(this.c(u).ecost||0)<=this.P[p].cost&&(!e.layer||u.layers.length>0)&&this.cond(p,e.cond)&&this.usable(p,e.ops,u,att)}
   canAttack(u){return u.pos==='atk'&&!u.bind&&u.since!==this.turn}
@@ -286,7 +287,7 @@ export class Game{
     for(const o of list){
       if(this.over)return;let T=[];
       if(o.to){T=this.cands(o,p,src,x.att);
-        if(['opp','ally','other'].includes(o.to)&&T.length>1){const good=['heal','kw'].includes(o.op)||(o.op==='atk'&&o.n>0);const a=yield*this.choose(p,T.map(u=>u.uid),1,1,`「${x.name}」：${opText(o)}`,good);T=T.filter(u=>a.includes(u.uid))}}
+        if(['opp','ally','other'].includes(o.to)&&T.length>(o.n>1&&o.op==='destroy'?o.n:1)){const k=o.op==='destroy'&&o.n||1,good=['heal','kw'].includes(o.op)||(o.op==='atk'&&o.n>0);const a=yield*this.choose(p,T.map(u=>u.uid),k,k,`「${x.name}」：${opText(o)}`,good);T=T.filter(u=>a.includes(u.uid))}}
       switch(o.op){
         case 'dmg':for(const u of T){const r=this.kw(u,'resist');this.hurt(u,o.n-r,'effect')}break;
         case 'destroy':for(const u of T){if(this.kw(u,'resist')){u.kw.resist--;this.emit('guard',{uid:u.uid})}else this.kill(u,'effect')}break;
@@ -310,6 +311,9 @@ export class Game{
         case 'discard':{const O=this.P[1-p];for(let i=0;i<o.n&&O.hand.length;i++)this.toss(1-p,[O.hand[Math.floor(this.rng()*O.hand.length)].uid]);break}
         case 'neg':if(x.vs)x.vs.neg=true;break;
         case 'toDeck':{const O=this.P[src.owner],i=O.grave.findIndex(u=>u.uid===src.uid);if(i>=0){let ok=true;if(o.may){const a=yield*this.choose(p,['yes'],0,1,`是否將「${x.name}」送回牌組？`,true);ok=a.length>0}if(ok){O.deck.push(...O.grave.splice(i,1));this.shuffle(O.deck)}}break}
+        case 'raise':{const pool=P.grave.filter(u=>match(this.c(u),o.filter)),s=P.chars.indexOf(null);if(!pool.length||s<0)break;
+          const a=yield*this.ask(p,'choose',{options:pool.map(u=>u.uid),min:1,max:1,prompt:`「${x.name}」：選擇召喚到場上的角色`,good:true,cards:Object.fromEntries(pool.map(u=>[u.uid,u.cid]))}),[u]=P.grave.splice(P.grave.findIndex(u=>u.uid===a[0]),1);
+          this.enter(u,'def');P.chars[s]=u;P.summons++;this.emit('summon',{p,uid:u.uid,cid:u.cid});this.say(`「${this.c(u).name}」從墓地回到場上`);break}
         case 'recycle':{const pool=P.grave.filter(u=>match(this.c(u),o.filter));if(!pool.length)break;
           const a=yield*this.ask(p,'choose',{options:pool.map(u=>u.uid),min:1,max:1,prompt:`「${x.name}」：選擇送回牌組的卡`,good:true,cards:Object.fromEntries(pool.map(u=>[u.uid,u.cid]))}),i=P.grave.findIndex(u=>u.uid===a[0]),[u]=P.grave.splice(i,1);
           P.deck.push({uid:u.uid,cid:u.cid,owner:u.owner});this.shuffle(P.deck);this.say(`${P.name} 將「${this.c(u).name}」送回牌組`);break}
