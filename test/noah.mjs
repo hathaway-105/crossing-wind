@@ -13,7 +13,7 @@ if(g.pending.kind==='choose'){assert.deepEqual(Object.values(g.pending.cards).so
 g=mk([n(2)],[]);g.P[0].grave.push(g.mk(n(2),0),g.mk(n(3),0),g.mk(n(7),0),g.mk('blue-002',0));a=put(g,0,n(2));g.kill(a,'battle');act(g,0,{a:'end'});assert.deepEqual(Object.values(g.pending.cards),[n(3)]);act(g,0,g.pending.options);assert(names(g.P[0].deck).includes(n(3)));
 // 救世者：登場使對手角色無效；方舟：疊放、代價、發動、亡語
 g=mk(['red-019',n(4),n(1),'red-019','red-019'],['blue-001',n(1)],[n(5)]);act(g,0,{a:'end'});b=put(g,1,n(1));act(g,1,{a:'end'});a=put(g,0,n(4));assert(b.void);
-redo(g);assert(!g.pending.can.extra.length,'本回合上場的角色不能當基底');a.since--;redo(g);let x=g.pending.can.extra[0];assert(x);act(g,0,{a:'extra',uid:x.uid,base:a.uid,slot:1});assert.equal(g.pending.kind,'choose');const d=hand(g,0,n(1));act(g,0,[d.uid]);const ark=g.P[0].ex[1];assert.equal(ark.cid,n(5));assert.equal(g.P[0].summons,2);
+redo(g);assert(!g.pending.can.extra.length,'本回合上場的角色不能當基底');a.since--;redo(g);let x=g.pending.can.extra[0];assert(x);act(g,0,{a:'extra',uid:x.uid,base:a.uid,slot:1});assert.equal(g.pending.kind,'choose');const d=hand(g,0,n(1));act(g,0,[d.uid]);const ark=g.P[0].ex[1];assert.equal(ark.cid,n(5));assert(!g.canAttack(ark),'召喚當回合不能攻擊');g.turn++;assert(g.canAttack(ark));g.turn--;assert.equal(g.P[0].summons,2);
 redo(g);act(g,0,{a:'act',uid:ark.uid});act(g,0,[d.uid]);assert(names(g.P[0].deck).includes(n(1)));const before=g.P[1].deck.length;g.kill(ark,'battle');act(g,0,{a:'end'});assert(!g.find(b.uid));assert(g.P[1].deck.length>=before);assert(!g.P[1].grave.some(u=>u.uid===b.uid));
 // 大洪水：對手召喚 2 名後，下一次行動可發動；雙方 4 費以下回手牌
 g=mk([n(6),n(1)],[n(1),n(2),'red-024',n(3)]);rich(g);a=put(g,0,n(1));act(g,0,{a:'end'});put(g,1,n(1));g.P[0].cost=4;assert.equal(g.pending.kind,'main');b=put(g,1,'red-024');

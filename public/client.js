@@ -206,7 +206,7 @@ function boardClick(e){
   if(q?.kind==='respond'&&q.options.includes(u))I.push(['以高速發動',()=>act(u)]);pop(e,C,I,u)}
 $('board').addEventListener('click',boardClick);$('board').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k)boardClick(e)});
 $('opBar').addEventListener('click',()=>{const q=mine();if(q?.kind==='battle'&&sel&&$('opBar').classList.contains('target'))act({a:'attack',uid:sel.uid,target:'face'})});
-function openExtra(){const q=mine(),C=q?.kind==='main'?q.can.extra:[],m=modal(`<h2>額外牌組</h2><p class="meta">亮起的卡現在可以額外召喚。基底必須在之前的回合就在場上。</p><div class="pickset">${V.me.extra.map(u=>`<button data-e="${u.uid}" data-c="${esc(u.cid)}" class="${C.some(x=>x.uid===u.uid)?'on':''}">${cardHTML(db[u.cid])}</button>`).join('')||'沒有剩餘的卡'}</div>`);
+function openExtra(){const q=mine(),C=q?.kind==='main'?q.can.extra:[],m=modal(`<h2>額外牌組</h2><p class="meta">亮起的卡現在可以額外召喚。基底必須在之前的回合就在場上，召喚的當回合不能攻擊。</p><div class="pickset">${V.me.extra.map(u=>`<button data-e="${u.uid}" data-c="${esc(u.cid)}" class="${C.some(x=>x.uid===u.uid)?'on':''}">${cardHTML(db[u.cid])}</button>`).join('')||'沒有剩餘的卡'}</div>`);
   m.querySelectorAll('[data-e]').forEach(x=>x.onclick=e=>{const id=+x.dataset.e,y=C.find(z=>z.uid===id);pop(e,db[V.me.extra.find(u=>u.uid===id).cid],y?[['額外召喚',()=>{hideModal();sel={uid:y.uid,step:'base',bases:y.bases};render()}]]:[],id)})}
 document.addEventListener('click',e=>{if(!e.target.closest('#pop'))$('pop').hidden=true});
 /* 長按或按右鍵：隨時放大查看卡面，不影響目前的操作 */

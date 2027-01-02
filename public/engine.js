@@ -236,7 +236,7 @@ export class Game{
       this.say(`${P.name} 額外召喚「${c.name}」`);
       const ok=yield*this.act('extra',p,{cid:x.cid}),b=this.find(a.base);
       if(!ok||!b||P.ex[a.slot]!==null){P.grave.push(x);return}
-      this.enter(x,b.u.pos);x.since=b.u.since;x.hits=b.u.hits;x.turned=b.u.turned;x.layers=[...b.u.layers,{uid:b.u.uid,cid:b.u.cid,owner:b.u.owner}];
+      this.enter(x,b.u.pos);x.turned=b.u.turned;x.layers=[...b.u.layers,{uid:b.u.uid,cid:b.u.cid,owner:b.u.owner}];
       P.chars[b.i]=null;P.ex[a.slot]=x;P.summons++;this.emit('summon',{p,uid:x.uid,cid:x.cid,ex:true});this.trig(x,'summon',p);yield*this.flush();
     }
   }
