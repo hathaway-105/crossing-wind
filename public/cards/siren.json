@@ -1,0 +1,17 @@
+[
+{"id":"siren-001","name":"侵入海妖 銀鱗瑟爾琪","kind":"char","cost":1,"ecost":0,"atk":1,"life":2,"type":"均衡型","kw":{},"effects":[{"when":"death","ops":[{"op":"face","n":1}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-002","name":"侵入海妖 潛影洛雷萊","kind":"char","cost":2,"ecost":0,"atk":2,"life":2,"type":"均衡型","kw":{"stealth":1},"effects":[{"when":"summon","ops":[{"op":"face","n":1}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-003","name":"侵入海妖 斷劍塞壬","kind":"char","cost":2,"ecost":0,"atk":3,"life":2,"type":"均衡型","kw":{"resist":1},"effects":[],"attr":"blue","race":"幻想種"},
+{"id":"siren-004","name":"侵入海妖 殘響溫蒂妮","kind":"char","cost":3,"ecost":0,"atk":2,"life":3,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"start","once":true,"ops":[{"op":"face","n":1}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-005","name":"侵入海妖 霧笛美露莘","kind":"char","cost":3,"ecost":0,"atk":3,"life":3,"type":"均衡型","kw":{},"effects":[{"when":"summon","ops":[{"op":"search","filter":{"field":"侵入海妖","maxCost":3}}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-006","name":"侵入海妖 裂潮盧莎卡","kind":"char","cost":4,"ecost":0,"atk":4,"life":4,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"summon","ops":[{"op":"bind","n":1,"to":"opp"}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-007","name":"侵入海妖 沉鐘摩根","kind":"char","cost":5,"ecost":0,"atk":4,"life":5,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"start","once":true,"ops":[{"op":"face","n":1}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-008","name":"侵入海妖 深淵斯庫拉","kind":"char","cost":6,"ecost":2,"atk":6,"life":6,"type":"均衡型","kw":{"resist":2},"effects":[{"when":"act","ops":[{"op":"face","n":2}]}],"attr":"blue","race":"幻想種"},
+{"id":"siren-009","name":"侵入海妖 無底卡律布狄斯","kind":"extra","cost":0,"ecost":0,"atk":5,"life":5,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"summon","ops":[{"op":"seal","n":1,"to":"allOpp"}]}],"base":{"field":"侵入海妖","minCost":2},"pay":{"discard":1},"attr":"blue","race":"幻想種"},
+{"id":"siren-010","name":"侵入海妖 吞星利維坦","kind":"extra","cost":0,"ecost":0,"atk":6,"life":7,"type":"均衡型","kw":{"resist":1},"effects":[{"when":"start","once":true,"ops":[{"op":"face","n":2}]}],"base":{"field":"侵入海妖","minCost":3},"pay":{"discard":1},"attr":"blue","race":"幻想種"},
+{"id":"siren-011","name":"侵入海妖 悲歌","attr":"blue","kind":"counter","cost":3,"trigger":{"on":["attack"],"by":"opp"},"effects":[{"when":"play","ops":[{"op":"neg"},{"op":"face","n":2}]}]},
+{"id":"siren-012","name":"侵入海妖 幻影","attr":"blue","kind":"counter","cost":2,"trigger":{"on":["attack","skill","effect"],"by":"opp"},"cond":[{"c":"field","field":"侵入海妖"}],"effects":[{"when":"play","ops":[{"op":"kw","kw":"resist","n":1,"to":"allAlly"},{"op":"face","n":2}]}]},
+{"id":"siren-013","name":"侵入海妖 妨礙","attr":"blue","kind":"counter","cost":2,"trigger":{"on":["summon","extra"],"by":"opp"},"effects":[{"when":"play","ops":[{"op":"neg"}]}]},
+{"id":"siren-014","name":"侵入海妖的殺機","attr":"blue","kind":"skill","cost":3,"effects":[{"when":"play","ops":[{"op":"face","n":3},{"op":"seal","n":1,"to":"opp"}]}]},
+{"id":"siren-015","name":"傳說中的侵入海妖","attr":"blue","kind":"skill","cost":3,"effects":[{"when":"play","ops":[{"op":"search","filter":{"field":"侵入海妖","kind":"char"}},{"op":"kw","kw":"resist","n":1,"to":"allAlly"}]}]}
+]

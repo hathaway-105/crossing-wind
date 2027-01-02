@@ -55,7 +55,7 @@ export function cardText(c){
   if(c.base)L.push(`［條件］疊在 1 張我方${filterText(c.base)}上。`);
   if(c.pay)L.push('［代價］'+[c.pay.discard&&`捨棄 ${c.pay.discard} 張手牌`,c.pay.life&&`失去 ${c.pay.life} 點生命`,c.pay.cost&&`支付 ${c.pay.cost} 點費用`].filter(Boolean).join('，')+'。');
   for(const e of c.effects||[]){
-    const head=(c.turns?`［持續 ${c.turns} 回合］`:'')+(e.when==='play'?'':`［${WHEN[e.when]}］`);
+    const head=(c.turns?`［持續 ${c.turns} 回合］`:'')+(e.when==='play'?'':`［${WHEN[e.when]}${e.once?'・同名卡每回合 1 次':''}］`);
     L.push(head+(e.by==='effect'?'被效果破壞時，':'')+(e.cond?e.cond.map(condText).join('，且')+'時，':'')+(e.layer?'將 1 張疊層送入墓地，':'')+e.ops.map(opText).join('，並')+'。');
   }
   if(c.aura)L.push(`［持續］${c.aura.to==='adjAlly'?'相鄰的我方角色':'其他我方角色'}攻擊力 +${c.aura.n}。`);
@@ -273,7 +273,10 @@ export class Game{
     if(ch[0].neg){this.say('該行動被無效');this.emit('negate',{uid:ch[0].uid})}
     return!ch[0].neg&&!this.over}
   /* ---------- 觸發效果 ---------- */
-  trig(u,when,p,cause){if(u.void||u.seal)return;for(const e of this.c(u).effects||[])if(e.when===when&&(!e.by||e.by===cause)&&this.cond(p,e.cond))this.queue.push({p,u,e})}
+  trig(u,when,p,cause){if(u.void||u.seal)return;for(const e of this.c(u).effects||[])if(e.when===when&&(!e.by||e.by===cause)&&this.cond(p,e.cond)){
+    /* once：同名卡的這個效果每回合只觸發 1 次 */
+    if(e.once){const k=p+u.cid+when;if(this.onceT!==this.turn){this.onceT=this.turn;this.onceK=new Set}if(this.onceK.has(k))continue;this.onceK.add(k)}
+    this.queue.push({p,u,e})}}
   trigAll(p,when){for(const u of[...this.units(p),...this.P[p].skills.filter(Boolean)])this.trig(u,when,p)}
   *flush(){let guard=0;while(this.queue.length&&!this.over&&guard++<200){
     this.queue.sort((a,b)=>(a.p===this.active?0:1)-(b.p===this.active?0:1));const{p,u,e}=this.queue.shift();
