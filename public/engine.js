@@ -2,7 +2,7 @@
 export const ADV={red:'yellow',yellow:'green',green:'blue',blue:'red'};
 export const ATTR={red:'紅',yellow:'黃',green:'綠',blue:'藍'};
 export const KIND={char:'角色',skill:'技能',counter:'反擊',extra:'額外角色'};
-export const RULE={life:30,capMax:20,handMax:8,main:[35,50],extraMax:10,copies:3,extraCopies:2};
+export const RULE={life:30,capMax:20,handMax:8,main:[35,50],extraMax:10,copies:3,extraCopies:2,overNeed:2};
 export const KW={shield:'護盾',resist:'抗性',stealth:'潛行',union:'聯合',fight:'格鬥',chase:'追打',quick:'高速',pierce:'貫穿',raid:'奇襲'};
 const NUMKW=new Set(['shield','resist','stealth']);
 const OPKW={destroy:'破壞',seal:'侵入',bind:'障礙',search:'檢索',visit:'訪問',over:'過載',heal:'檢修',void:'無效',mend:'檢修'};
@@ -36,7 +36,7 @@ function opText(o){
     case 'draw':return `抽 ${n} 張牌`;
     case 'search':return `檢索 1 張${filterText(o.filter)}`;
     case 'visit':return `訪問 ${n}`;
-    case 'over':return `過載 ${n}`;
+    case 'over':return `過載 ${n}（需 ${RULE.overNeed} 名綠色角色）`;
     case 'cost':return `回復 ${n} 點費用`;
     case 'mill':return `將牌組頂 ${n} 張送入墓地`;
     case 'revive':return `將墓地 1 張${filterText(o.filter)}加入手牌`;
@@ -126,6 +126,8 @@ export class Game{
   timeout(){const q=this.pending;if(!q)return;const a=q.kind==='mulligan'?[]:q.kind==='choose'?q.options.slice(0,q.min):q.kind==='respond'?null:{a:'end'};this.submit(q.player,a)}
   /* ---------- 查詢 ---------- */
   units(p){return[...this.P[p].chars,...this.P[p].ex].filter(Boolean)}
+  /* 過載：我方場上要有 2 名以上綠色角色（剛登場的自己也算） */
+  overOk(p){return this.units(p).filter(u=>this.c(u).attr==='green').length>=RULE.overNeed}
   find(uid){for(const p of[0,1])for(const z of['chars','ex','skills']){const i=this.P[p][z].findIndex(x=>x&&x.uid===uid);if(i>=0)return{p,z,i,u:this.P[p][z][i]}}return null}
   kw(u,k){return u.void?0:(u.kw?.[k]||0)}
   cell(l){return l.z==='chars'?[l.p?5-l.i:l.i,l.p?0:2]:[l.p?2-l.i:3+l.i,1]}
@@ -155,7 +157,7 @@ export class Game{
     r=r.filter(ok);if(o.op==='heal')r=r.filter(u=>u.dmg>0);if(o.op==='move')r=r.filter(u=>{const l=this.find(u.uid);return this.P[l.p][l.z].includes(null)});
     return r}
   usable(p,ops,src,att){ // 至少有一項處理能生效才可發動
-    return ops.some(o=>o.to?this.cands(o,p,src,att).length>0:o.op==='search'?this.P[p].deck.some(x=>match(this.c(x),o.filter)):o.op==='revive'||o.op==='recycle'?this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='raise'?this.P[p].chars.includes(null)&&this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='over'?this.P[p].cap<RULE.capMax:['draw','visit','mill'].includes(o.op)?this.P[p].deck.length>0:o.op==='discard'?this.P[1-p].hand.length>0:true)}
+    return ops.some(o=>o.to?this.cands(o,p,src,att).length>0:o.op==='search'?this.P[p].deck.some(x=>match(this.c(x),o.filter)):o.op==='revive'||o.op==='recycle'?this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='raise'?this.P[p].chars.includes(null)&&this.P[p].grave.some(x=>match(this.c(x),o.filter)):o.op==='over'?this.P[p].cap<RULE.capMax&&this.overOk(p):['draw','visit','mill'].includes(o.op)?this.P[p].deck.length>0:o.op==='discard'?this.P[1-p].hand.length>0:true)}
   actEff(u){return(this.c(u).effects||[]).find(e=>e.when==='act')}
   canAct(p,u,att){const e=this.actEff(u);return!!e&&!u.void&&!u.seal&&!u.used&&u.pos!=='def'&&(this.c(u).ecost||0)<=this.P[p].cost&&(!e.layer||u.layers.length>0)&&this.cond(p,e.cond)&&this.usable(p,e.ops,u,att)}
   canAttack(u){return u.pos==='atk'&&!u.bind&&u.since!==this.turn}
@@ -305,7 +307,7 @@ export class Game{
         case 'face':this.faceHit(1-p,o.n);break;
         case 'gain':P.life=Math.min(RULE.life,P.life+o.n);this.emit('gain',{p,n:o.n});break;
         case 'draw':this.draw(p,Math.min(o.n,P.deck.length));break;
-        case 'over':P.cap=Math.min(RULE.capMax,P.cap+o.n);this.emit('over_cap',{p,n:o.n});break;
+        case 'over':if(!this.overOk(p)){this.say('過載未生效：綠色角色不足');break}P.cap=Math.min(RULE.capMax,P.cap+o.n);this.emit('over_cap',{p,n:o.n});break;
         case 'cost':P.cost=Math.min(RULE.capMax,P.cap,P.cost+o.n);this.emit('gaincost',{p,n:o.n});break;
         case 'mill':for(let i=0;i<o.n&&P.deck.length;i++)P.grave.push(P.deck.pop());break;
         case 'discard':{const O=this.P[1-p];for(let i=0;i<o.n&&O.hand.length;i++)this.toss(1-p,[O.hand[Math.floor(this.rng()*O.hand.length)].uid]);break}

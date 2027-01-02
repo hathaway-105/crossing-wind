@@ -101,18 +101,18 @@
 王禎|3|0|2/4|均衡型||S:search field|m bun cap hoe 1
 黃道婆|3|0|2/4|防禦型|shield1|T:heal 1 self|f bun band spindle 1
 伊本·拜塔爾|3|1|2/4|支援型||A:heal 3 ally|m long turban plant 2
-福克斯|3|0|3/4|均衡型|||m short cap plant 1
+福克斯|3|0|4/4|均衡型|||m short cap plant 1
 加西亞·奧爾塔|3|0|2/4|均衡型||T:gain 1|m long cap flask 1
 阿爾皮尼|4|0|3/4|支援型||S:over 1,draw 1|m long none plant 1
-科爾登|4|1|3/5|均衡型||A:atk 1 ally|f long none plant 1
+科爾登|4|1|4/5|均衡型||A:atk 1 ally|f long none plant 1
 許浚|4|0|2/6|防禦型||S:heal 3 allAlly|m bun cap book 1
-伊本·巴薩爾|4|0|4/5|均衡型|||m short turban hoe 2
+伊本·巴薩爾|4|0|5/6|均衡型|||m short turban hoe 2
 貝原益軒|5|0|4/5|均衡型||S:search field,gain 2|m bun none book 1
 泰奧弗拉斯托斯|5|0|4/6|支援型||S:over 2|m long band staff 2
 埃爾南德斯|6|0|5/7|防禦型|shield1|S:gain 3|m long cap book 1
 吳其濬|7|0|7/7|攻擊型|pierce|S:heal 3 allAlly|m bun cap plant 1
 *extra
-瑪利亞·梅里安|3|1|4/6|支援型||S:over 1;A:heal 3 ally|f bun hood plant 1||base field pay discard1
+瑪利亞·梅里安|3|1|5/6|支援型||S:over 1;A:heal 3 ally|f bun hood plant 1||base field pay discard1
 穆蒂斯|4|2|6/7|均衡型|shield1|S:gain 4;A:atk 2 ally|m long hood book 1||base field pay discard1
 張桂香|4|1|5/8|防禦型|fight|S:heal 3 allAlly|f bun none flask 1||base attr pay life2
 *skill

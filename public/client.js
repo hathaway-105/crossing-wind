@@ -26,7 +26,7 @@ const fullHTML=c=>`${cardHTML(c)}<div class="full"><h3>${esc(c.name)}</h3><div c
 let modalClose=null;
 function modal(html,{close=true}={}){const m=$('modal'),b=m.firstElementChild;b.className='';b.innerHTML=html+(close?'<div class="row" style="justify-content:flex-end;margin-top:12px"><button data-x>關閉</button></div>':'');m.hidden=false;modalClose=close?()=>{m.hidden=true;modalClose=null}:null;b.querySelector('[data-x]')?.addEventListener('click',()=>modalClose?.());b.querySelector('button')?.focus();return b}
 const hideModal=()=>{$('modal').hidden=true;modalClose=null};
-$('modal').addEventListener('click',e=>{if(e.target===$('modal'))modalClose?.()});addEventListener('keydown',e=>{if(e.key==='Escape'){modalClose?.();$('pop').hidden=true}});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))modalClose?.()});addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('pop').hidden)$('pop').hidden=true;else modalClose?.()}});
 const inspect=c=>modal(`<div style="max-width:340px">${fullHTML(c)}</div>`);
 /* ---------- 牌組 ---------- */
 let decks=store.get('decks',[]).filter(d=>d&&d.name&&!checkShape(d));
@@ -70,15 +70,16 @@ $('tutor').onclick=()=>{
 setInterval(()=>{
   const R=$('ring'),s=tut?.step();let e=null;
   if(s&&!busy&&!$('coach').hidden&&!$('duel').hidden){
-    const r=s.ring||{},H=n=>$('myHand').querySelector(`[data-h="${tut.x.hand(n)}"]`),U=u=>u&&el(u),md=!$('modal').hidden,popB=!$('pop').hidden&&r.pop&&[...$('pop').children].find(b=>b.textContent===r.pop);
+    const r=s.ring||{},H=n=>$('myHand').querySelector(`[data-h="${tut.x.hand(n)}"]`),U=u=>u&&el(u),md=!$('modal').hidden;
     if(r.el)e=$(r.el.slice(1));
-    else if(popB)e=popB;
     else if(sel?.step==='slot')e=$('board').querySelector('.cell.pick');
     else if(r.hand)e=H(r.hand);else if(r.my)e=U(tut.x.my(r.my));else if(r.op)e=U(tut.x.op(r.op));
     else if(r.attack)e=sel?(r.target==='face'?$('opBar'):U(tut.x.op(r.target))):U(tut.x.my(r.attack));
     else if(r.extra)e=sel?.step==='base'?U(tut.x.my(r.base)):md?$('modal').querySelector(`[data-e="${tut.x.extra(r.extra)}"]`):$('board').querySelector('[data-k="ex"]');
-    else if(r.pick){const b=$('modal').querySelector(`[data-o="${tut.x.hand(r.pick)}"]`);e=b?.classList.contains('on')?$('modal').querySelector('[data-ok]'):b}
-    else if(r.union)e=picks.length?[...$('tip').querySelectorAll('button')].find(b=>b.textContent==='確定'):U(tut.x.my(r.union))}
+    else if(r.pick){const b=$('modal').querySelector(`[data-o="${tut.x.hand(r.pick)}"]`);e=b}
+    else if(r.union)e=picks.length?[...$('tip').querySelectorAll('button')].find(b=>b.textContent==='確定'):U(tut.x.my(r.union));
+    /* 卡面放大時：開對了框出動作按鈕，開錯了框出返回 */
+    if(!$('pop').hidden){const d=e?.dataset||{},B=[...$('pop').querySelectorAll('.pa button')];e=(d.h||d.u||d.e||d.o)===popId?B.find(b=>b.textContent===r.pop)||B[0]:B.at(-1)}}
   const q=e?.getBoundingClientRect();R.hidden=!q||!q.width;if(q)Object.assign(R.style,{left:q.left-5+'px',top:q.top-5+'px',width:q.width+10+'px',height:q.height+10+'px'})},120);
 let idlers=[];function idle(f){if(!busy&&!Q.length)f();else idlers.push(f)}
 /* 線上 */
@@ -139,7 +140,7 @@ const mine=()=>!busy&&V&&V.winner===null&&V.pending&&!V.pending.wait?V.pending:n
 function unitHTML(u,p){const c=db[u.cid],unit=c.kind==='char'||c.kind==='extra',k=Object.entries(u.kw).filter(([,n])=>n).map(([k,n])=>kwText(k,n));if(u.void)k.push('無效');if(u.seal)k.push('侵入 '+u.seal);if(u.bind)k.push('障礙 '+u.bind);if(u.left)k.push('剩 '+u.left+' 回合');if(u.layers.length)k.push('疊層 '+u.layers.length);
   return`<button class="unit ${c.attr} ${u.pos==='def'?'def':''} ${u.kw.stealth?'stealth':''} ${u.void||u.seal?'sealed':''}" data-u="${u.uid}" data-c="${esc(u.cid)}" data-at="${c.attr}" data-p="${p}" aria-label="${esc(c.name)}${unit?` 攻擊 ${u.atk} 生命 ${u.hp}${u.pos==='def'?' 守備':''}`:''}"><img src="${art(c)}" alt="" onerror='${noimg}'>${k.length?`<span class="kw">${k.join(' ')}</span>`:''}${unit?`<span class="s at">${u.atk}</span><span class="s hp ${u.hp<c.life?'hurt':''}">${u.hp}</span>`:''}</button>`}
 function render(){
-  if(!V)return;const q=mine(),me=V.me,op=V.op,narrow=innerWidth<=900,a=V.you,b=1-a;
+  if(!V)return;const q=mine();if(q&&q!==popQ)$('pop').hidden=true;const me=V.me,op=V.op,narrow=innerWidth<=900,a=V.you,b=1-a;
   const cell=(r,c,cls,lab,u,p,z,i)=>`<div class="cell ${cls}" ${narrow&&cls.includes('gv')?'':`style="grid-area:${r}/${narrow?c-1:c}"`} ${z?`data-s="${p}:${z}:${i}"`:''}>${u?unitHTML(u,p):lab}</div>`;
   let h='';for(let i=0;i<6;i++)h+=cell(2,7-i,'op','',op.chars[i],b,'chars',i)+cell(4,2+i,'mine','',me.chars[i],a,'chars',i);
   for(let i=0;i<3;i++)h+=cell(3,4-i,'op','額外',op.ex[i],b,'ex',i)+cell(3,5+i,'mine','額外',me.ex[i],a,'ex',i);
@@ -172,31 +173,40 @@ function prompt(){
     if(onBoard){t.textContent=q.prompt+(q.max>1?`（已選 ${picks.length}）`:'');if(q.max>1||q.min===0)btn('確定',()=>picks.length>=q.min?act(picks):toast(`至少選 ${q.min} 個`));return}
     if($('modal').dataset.q)return;$('modal').dataset.q='1';
     if(q.options[0]==='yes'){const b=modal(`<h2>${esc(q.prompt)}</h2><div class="row"><button class="big" data-y>送回</button><button data-n>不要</button></div>`,{close:false});b.querySelector('[data-y]').onclick=()=>act(['yes']);b.querySelector('[data-n]').onclick=()=>act([]);return}
-    const cid=o=>q.cards?.[o]||V.me.hand.find(u=>u.uid===o)?.cid,S=new Set,b=modal(`<h2>${esc(q.prompt)}</h2><div class="pickset">${q.options.map(o=>`<button data-o="${o}" aria-pressed="false">${cardHTML(db[cid(o)])}</button>`).join('')}</div><div class="row"><button class="big" data-ok>${q.kind==='mulligan'?'保留全部':'確定'}</button></div>`,{close:false}),ok=b.querySelector('[data-ok]'),upd=()=>{ok.disabled=S.size<q.min;if(q.kind==='mulligan')ok.textContent=S.size?`更換 ${S.size} 張`:'保留全部'};upd();
-    for(const x of b.querySelectorAll('[data-o]')){x.oncontextmenu=e=>{e.preventDefault()};x.onclick=()=>{const o=+x.dataset.o;if(S.has(o))S.delete(o);else{if(S.size>=q.max){if(q.max>1)return;S.clear();b.querySelectorAll('.on').forEach(y=>y.classList.remove('on'))}S.add(o)}x.classList.toggle('on',S.has(o));x.setAttribute('aria-pressed',S.has(o));upd()}}
+    const one=q.kind==='choose'&&q.min===1&&q.max===1,cid=o=>q.cards?.[o]||V.me.hand.find(u=>u.uid===o)?.cid,S=new Set,b=modal(`<h2>${esc(q.prompt)}</h2><div class="pickset">${q.options.map(o=>`<button data-o="${o}" aria-pressed="false">${cardHTML(db[cid(o)])}</button>`).join('')}</div><div class="row" ${one?'hidden':''}><button class="big" data-ok>${q.kind==='mulligan'?'保留全部':'確定'}</button></div>`,{close:false}),ok=b.querySelector('[data-ok]'),upd=()=>{ok.disabled=S.size<q.min;if(q.kind==='mulligan')ok.textContent=S.size?`更換 ${S.size} 張`:'保留全部'};upd();
+    for(const x of b.querySelectorAll('[data-o]')){x.oncontextmenu=e=>{e.preventDefault()};const tog=()=>{const o=+x.dataset.o;if(one)return act([o]);if(S.has(o))S.delete(o);else{if(S.size>=q.max){if(q.max>1)return;S.clear();b.querySelectorAll('.on').forEach(y=>y.classList.remove('on'))}S.add(o)}x.classList.toggle('on',S.has(o));x.setAttribute('aria-pressed',S.has(o));upd()};
+      x.onclick=e=>{const o=+x.dataset.o,on=S.has(o),full=!on&&S.size>=q.max&&q.max>1;pop(e,db[cid(o)],full?[]:[[q.kind==='mulligan'?(on?'取消更換':'更換這張'):on?'取消選擇':'選擇這張',tog]],o)}}
     ok.onclick=()=>act([...S]);return}
   t.textContent='';}
 function act(a){if(!mine())return;if(tut&&!tut.ok(a)){sel=null;picks=[];$('pop').hidden=true;render();return toast('先照著教學提示操作，亮框是下一個要點的位置')}sel=null;picks=[];if($('modal').dataset.q){delete $('modal').dataset.q;hideModal()}$('pop').hidden=true;FX.sound('click');V.pending={wait:true,player:V.you};send({t:'act',a});if(!busy)render()}
 /* ---------- 操作 ---------- */
-function pop(at,c,items){const p=$('pop');p.textContent='';for(const[s,f]of[...items,['查看卡片',()=>inspect(c)]]){const b=document.createElement('button');b.textContent=s;b.onclick=()=>{p.hidden=true;f()};p.append(b)}p.hidden=false;const r=at.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px';p.style.top=Math.max(4,r.top-h-6)+'px';p.firstChild.focus()}
-$('myHand').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||!V)return;e.stopPropagation();const u=+b.dataset.h,c=db[b.dataset.c],q=mine(),I=[];sel=null;
+/* 放大卡面：先看清楚卡名與效果，再決定要不要執行。items 是 [按鈕文字, 動作]，空陣列就只能查看 */
+let popQ=null,popId='',popAt=0;
+function stateHTML(uid){const u=[V.me,V.op].flatMap(s=>[...s.chars,...s.ex,...s.skills]).find(x=>x?.uid===uid);if(!u)return'';const c=db[u.cid],k=Object.entries(u.kw).filter(([,n])=>n).map(([k,n])=>kwText(k,n));if(u.void)k.push('無效');if(u.seal)k.push('侵入 '+u.seal);if(u.bind)k.push('障礙 '+u.bind);if(u.left)k.push('剩 '+u.left+' 回合');if(u.layers.length)k.push('疊層 '+u.layers.length);
+  return`<p class="now"><strong>目前</strong>　${[c.life?`攻擊 ${u.atk}／生命 ${u.hp}`:'',c.life?(u.pos==='def'?'守備表示':'攻擊表示'):'',...k].filter(Boolean).map(esc).join('・')||'使用中'}</p>`}
+function pop(ev,c,items,uid){ev?.stopPropagation?.();const p=$('pop');popQ=mine();popId=String(uid??'');popAt=Date.now();
+  p.innerHTML=`<div class="peek" role="dialog" aria-modal="true" aria-label="${esc(c.name)}"><div class="pv">${fullHTML(c)}</div><div class="pa"></div></div>`;if(uid!=null)p.querySelector('.meta').insertAdjacentHTML('afterend',stateHTML(uid));
+  for(const[s,f]of[...items,[items.length?'返回':'關閉',null]]){const b=document.createElement('button');b.textContent=s;if(f)b.className='big';b.onclick=e=>{e.stopPropagation();p.hidden=true;if(f){if(popQ!==mine())return toast('時機已經過了');f()}};p.querySelector('.pa').append(b)}
+  p.hidden=false;p.querySelector('.pa button').focus({preventScroll:true})}
+$('pop').addEventListener('click',e=>{if(e.target===$('pop')&&Date.now()-popAt>350)$('pop').hidden=true});
+$('myHand').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||!V)return;const u=+b.dataset.h,c=db[b.dataset.c],q=mine(),I=[];sel=null;
   if(q?.kind==='main'){if(q.can.summon.includes(u))for(const[p,s]of[['atk','攻擊表示召喚'],['def','守備表示召喚']])I.push([s,()=>{sel={uid:u,step:'slot',zone:'chars',go:i=>({a:'summon',uid:u,slot:i,pos:p})};render()}]);if(q.can.skill.includes(u))I.push(['使用技能',()=>act({a:'skill',uid:u})])}
-  if(q?.kind==='respond'&&q.options.includes(u))I.push(['發動反擊',()=>act(u)]);pop(b,c,I)});
+  if(q?.kind==='respond'&&q.options.includes(u))I.push(['發動反擊',()=>act(u)]);pop(e,c,I,u)});
 function boardClick(e){
   const q=mine(),b=e.target.closest('.unit'),s=e.target.closest('[data-s]'),k=e.target.closest('[data-k]');
-  if(k?.dataset.k){if(k.dataset.k==='ex')return openExtra();const g=k.dataset.k==='mg'?V.me.grave:V.op.grave;const m=modal(`<h2>${k.dataset.k==='mg'?'我方':'對手'}墓地（${g.length}）</h2><div class="pickset">${g.map((c,i)=>`<button data-g="${i}">${cardHTML(db[c])}</button>`).reverse().join('')||'目前沒有卡片'}</div>`);m.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>inspect(db[g[x.dataset.g]]));return}
-  const u=b&&+b.dataset.u;
+  if(k?.dataset.k){if(k.dataset.k==='ex')return openExtra();const g=k.dataset.k==='mg'?V.me.grave:V.op.grave;const m=modal(`<h2>${k.dataset.k==='mg'?'我方':'對手'}墓地（${g.length}）</h2><div class="pickset">${g.map((c,i)=>`<button data-g="${i}">${cardHTML(db[c])}</button>`).reverse().join('')||'目前沒有卡片'}</div>`);m.querySelectorAll('[data-g]').forEach(x=>x.onclick=e=>pop(e,db[g[x.dataset.g]],[]));return}
+  const u=b&&+b.dataset.u,C=b&&db[b.dataset.c];
   if(q&&sel?.step==='slot'&&s?.classList.contains('pick'))return act(sel.go(+s.dataset.s.split(':')[2]));
-  if(q&&sel?.step==='base'){if(sel.bases.includes(u)){const x=sel;sel={uid:x.uid,step:'slot',zone:'ex',go:i=>({a:'extra',uid:x.uid,base:u,slot:i})};render()}return}
-  if(q?.kind==='choose'&&!q.cards){const o=u&&q.options.includes(u)?u:s&&q.options.includes(s.dataset.s)?s.dataset.s:null;if(o!==null){if(q.max===1&&q.min===1)return act([o]);picks=picks.includes(o)?picks.filter(x=>x!==o):picks.length<q.max?[...picks,o]:picks;return render()}}
-  if(q?.kind==='battle'){const at=q.can.attack;if(sel&&at.find(x=>x.uid===sel.uid)?.targets.includes(u))return act({a:'attack',uid:sel.uid,target:u});if(at.some(x=>x.uid===u)){sel={uid:u};FX.sound('click');return render()}}
+  if(q&&sel?.step==='base'){if(b){const x=sel;pop(e,C,sel.bases.includes(u)?[['疊放在這張卡上',()=>{sel={uid:x.uid,step:'slot',zone:'ex',go:i=>({a:'extra',uid:x.uid,base:u,slot:i})};render()}]]:[],u)}return}
+  if(q?.kind==='choose'&&!q.cards){const o=u&&q.options.includes(u)?u:s&&q.options.includes(s.dataset.s)?s.dataset.s:null;if(o!==null){const go=()=>{if(q.max===1&&q.min===1)return act([o]);picks=picks.includes(o)?picks.filter(x=>x!==o):picks.length<q.max?[...picks,o]:picks;render()};return b&&o===u?pop(e,C,[[picks.includes(o)?'取消選擇':'選擇這名角色',go]],u):go()}}
+  if(q?.kind==='battle'){const at=q.can.attack;if(sel&&at.find(x=>x.uid===sel.uid)?.targets.includes(u)){const from=sel.uid;return pop(e,C,[['攻擊這名角色',()=>act({a:'attack',uid:from,target:u})]],u)}if(at.some(x=>x.uid===u))return pop(e,C,[['用這名角色攻擊',()=>{sel={uid:u};FX.sound('click');render()}]],u)}
   if(!b)return;const I=[];
   if(q?.kind==='main'){if(q.can.act.includes(u))I.push([`發動效果（費用 ${db[b.dataset.c].ecost||0}）`,()=>act({a:'act',uid:u})]);if(q.can.pos.includes(u))I.push([b.classList.contains('def')?'改為攻擊表示':'改為守備表示',()=>act({a:'pos',uid:u})])}
-  if(q?.kind==='respond'&&q.options.includes(u))I.push(['以高速發動',()=>act(u)]);e.stopPropagation();pop(b,db[b.dataset.c],I)}
+  if(q?.kind==='respond'&&q.options.includes(u))I.push(['以高速發動',()=>act(u)]);pop(e,C,I,u)}
 $('board').addEventListener('click',boardClick);$('board').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k)boardClick(e)});
 $('opBar').addEventListener('click',()=>{const q=mine();if(q?.kind==='battle'&&sel&&$('opBar').classList.contains('target'))act({a:'attack',uid:sel.uid,target:'face'})});
 function openExtra(){const q=mine(),C=q?.kind==='main'?q.can.extra:[],m=modal(`<h2>額外牌組</h2><p class="meta">亮起的卡現在可以額外召喚。</p><div class="pickset">${V.me.extra.map(u=>`<button data-e="${u.uid}" class="${C.some(x=>x.uid===u.uid)?'on':''}">${cardHTML(db[u.cid])}</button>`).join('')||'沒有剩餘的卡'}</div>`);
-  m.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{const y=C.find(z=>z.uid===+x.dataset.e);if(!y)return inspect(db[V.me.extra.find(u=>u.uid===+x.dataset.e).cid]);hideModal();sel={uid:y.uid,step:'base',bases:y.bases};render()})}
+  m.querySelectorAll('[data-e]').forEach(x=>x.onclick=e=>{const id=+x.dataset.e,y=C.find(z=>z.uid===id);pop(e,db[V.me.extra.find(u=>u.uid===id).cid],y?[['額外召喚',()=>{hideModal();sel={uid:y.uid,step:'base',bases:y.bases};render()}]]:[],id)})}
 document.addEventListener('click',e=>{if(!e.target.closest('#pop'))$('pop').hidden=true});
 let hov;const hover=e=>{const b=e.target.closest?.('[data-c]');if(b&&b.dataset.c!==hov&&!$('duel').hidden){hov=b.dataset.c;$('detail').innerHTML=fullHTML(db[hov])}};document.addEventListener('pointerover',hover);document.addEventListener('focusin',hover);
 $('bBattle').onclick=()=>act({a:'battle'});$('bEnd').onclick=()=>act({a:'end'});
@@ -204,12 +214,13 @@ $('bQuit').onclick=()=>{if(tut){endTut();hideModal();mode=null;V=null;epoch++;sh
 setInterval(()=>{if(mode==='net'&&V)$('timer').firstChild.style.transform=`scaleX(${Math.max(0,Math.min(1,(deadline-Date.now())/span))})`},250);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(V&&!busy&&!$('duel').hidden)render()},150)});
 /* ---------- 牌組編輯 ---------- */
-let F={attr:'',kind:'',q:''},cur=0,open=null;
-$('filters').innerHTML=`<select id="fA" aria-label="屬性"><option value="">全部屬性</option>${Object.entries(ATTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="fK" aria-label="種類"><option value="">全部種類</option>${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="fQ" placeholder="搜尋卡名、效果或詞條" aria-label="搜尋">`;
+let F={attr:'',kind:'',q:'',cost:new Set},cur=0,open=null;
+$('filters').innerHTML=`<select id="fA" aria-label="屬性"><option value="">全部屬性</option>${Object.entries(ATTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="fK" aria-label="種類"><option value="">全部種類</option>${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input id="fQ" placeholder="搜尋卡名、效果或詞條" aria-label="搜尋"><div class="fc" role="group" aria-label="依費用篩選，可以選多個"><span>費用</span>${[...new Set(Object.values(db).filter(c=>c.kind!=='extra').map(c=>c.cost))].sort((a,b)=>a-b).map(n=>`<button data-n="${n}" aria-pressed="false">${n}</button>`).join('')}</div><span id="fN" role="status"></span>`;
+$('filters').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n,on=!F.cost.has(n);on?F.cost.add(n):F.cost.delete(n);b.setAttribute('aria-pressed',on);pool();$('pool').scrollTop=0};
 $('fA').onchange=e=>{F.attr=e.target.value;pool()};$('fK').onchange=e=>{F.kind=e.target.value;pool()};$('fQ').oninput=e=>{F.q=e.target.value.trim();pool()};
 const cnt=(d,i)=>[...d.main,...d.extra].filter(x=>x===i).length;
-function pool(){const d=getDeck(cur),L=Object.values(db).filter(c=>(!F.attr||c.attr===F.attr)&&(!F.kind||c.kind===F.kind)&&(!F.q||(c.name+cardText(c).join('')+traits(c).join('')+(c.race||'')+(c.type||'')+(c.flavor||'')).includes(F.q)));
-  $('pool').innerHTML=L.map(c=>`<div class="pc" data-id="${esc(c.id)}"><button class="face" aria-label="查看 ${esc(c.name)}">${cardHTML(c)}</button><div class="qw">${qtyHTML(d,c)}</div></div>`).join('')||'<p>沒有符合的卡片</p>'}
+function pool(){const d=getDeck(cur),L=Object.values(db).filter(c=>(!F.attr||c.attr===F.attr)&&(!F.kind||c.kind===F.kind)&&(!F.cost.size||c.kind!=='extra'&&F.cost.has(c.cost))&&(!F.q||(c.name+cardText(c).join('')+traits(c).join('')+(c.race||'')+(c.type||'')+(c.flavor||'')).includes(F.q)));
+  $('fN').textContent=`${L.length} 張`;$('pool').innerHTML=L.map(c=>`<div class="pc" data-id="${esc(c.id)}"><button class="face" aria-label="查看 ${esc(c.name)}">${cardHTML(c)}</button><div class="qw">${qtyHTML(d,c)}</div></div>`).join('')||'<p>沒有符合的卡片</p>'}
 function list(){const d=getDeck(cur),e=checkDeck(db,d),sec=(t,a)=>{const m=new Map;for(const i of a)m.set(i,(m.get(i)||0)+1);return`<h3>${t}（${a.length}）</h3>`+[...m].filter(([i])=>db[i]).sort((x,y)=>db[x[0]].cost-db[y[0]].cost).map(([i,n])=>`<button class="${db[i].attr}" data-r="${esc(i)}"><span>${db[i].kind==='extra'?'–':db[i].cost}　${esc(db[i].name)}</span><span>×${n}</span></button>`).join('')};
   $('dList').innerHTML=sec('主牌組 35–50',d.main)+sec('額外牌組 0–10',d.extra);$('dState').textContent=d.lock?'基礎牌組不能修改，請先複製':e||'可以使用';$('dState').className=e?'bad':'';$('dName').value=d.name;$('dName').disabled=!!d.lock;$('dDel').disabled=!!d.lock;
   $('dSel').innerHTML=all().map((x,i)=>`<option value="${i}" ${i===cur?'selected':''}>${esc(x.name)}</option>`).join('')}

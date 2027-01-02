@@ -37,7 +37,7 @@ Render 的免費資料庫 30 天後到期，建議使用 Neon 的免費方案。
 | kind | char 角色、skill 技能、counter 反擊、extra 額外角色 |
 | kw | shield 護盾、resist 抗性、stealth 潛行、union 聯合、fight 格鬥、chase 追打、quick 高速、pierce 貫穿、raid 奇襲 |
 | when | summon 登場、act 主動發動、death 亡語、start／end 回合開始／結束、play 技能與反擊 |
-| op | dmg、destroy、heal、atk、kw、seal 侵入、bind 障礙、void 無效、move、bounce、pos、face、gain、draw、search、visit、over 過載、cost、mill、revive、discard、neg、toDeck、return 場上角色回牌組、recycle 墓地回牌組、mend 檢修或護盾、raise 從墓地以守備表示召喚（不觸發登場） |
+| op | dmg、destroy、heal、atk、kw、seal 侵入、bind 障礙、void 無效、move、bounce、pos、face、gain、draw、search、visit、over 過載（需 2 名綠色角色）、cost、mill、revive、discard、neg、toDeck、return 場上角色回牌組、recycle 墓地回牌組、mend 檢修或護盾、raise 從墓地以守備表示召喚（不觸發登場） |
 | to | self、opp、ally、other、allOpp、allAlly、adjAlly、colOpp、attacker、allBoth |
 | filter | attr、field、race、type、kind、kw、minCost、maxCost、minLife |
 | trigger | 反擊卡用：`{"on":["attack"],"by":"opp"}`，on 可用 attack、summon、extra、skill、effect、counter |
