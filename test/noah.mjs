@@ -22,7 +22,7 @@ const u2=hand(g,1,n(2));redo(g);act(g,1,{a:'summon',uid:u2.uid,slot:5,pos:'atk'}
 assert(!hand(g,0,n(6)));assert(hand(g,1,n(1)));assert(g.find(b.uid),'7 費應留場');assert(g.find(u2.uid),'召喚中的角色稍後才上場');assert(!g.units(0).length);
 // Reset之心：3 次後送墓；受傷檢修、滿血給護盾且不累加；只作用藍色
 g=mk([n(7),n(2),n(1),'red-001'],[]);rich(g);redo(g);act(g,0,{a:'skill',uid:hand(g,0,n(7)).uid});const s=g.P[0].skills[0];a=put(g,0,n(2));b=put(g,0,n(1));const r=put(g,0,'red-001');a.dmg=2;const rd2=()=>{act(g,0,{a:'end'});while(g.pending.player===0)act(g,0,g.pending.kind==='choose'?g.pending.options.slice(0,g.pending.min):null);while(g.pending.player===1)act(g,1,g.pending.kind==='choose'?g.pending.options.slice(0,g.pending.min):{a:'end'})};
-rd2();assert.equal(a.dmg,1);assert.equal(b.kw.shield,1);assert(!r.kw.shield);assert.equal(s.left,2);rd2();assert.equal(a.dmg,0);assert.equal(b.kw.shield,1);rd2();assert.equal(a.kw.shield,1);assert(!g.P[0].skills[0]);assert(names(g.P[0].grave).includes(n(7)));
+rd2();assert.equal(a.dmg,0);assert.equal(b.kw.shield,1);assert(!r.kw.shield);assert.equal(s.left,2);rd2();assert.equal(b.kw.shield,1);rd2();assert.equal(a.kw.shield,1);assert(!g.P[0].skills[0]);assert(names(g.P[0].grave).includes(n(7)));
 console.log('諾亞卡片效果驗證通過');
 // 與四副基礎牌組自動對戰
 const S=rd('decks.json'),N={main:[1,2,3,4,6,7].flatMap(i=>Array(3).fill(n(i))).concat(S.blue.main.filter(i=>!['blue-025','blue-026','blue-030'].includes(i)).slice(0,20)),extra:[n(5),n(5),...S.blue.extra.slice(0,2)]};assert.equal(checkDeck(db,N),null);

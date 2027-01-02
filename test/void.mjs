@@ -3,8 +3,8 @@ const rd=f=>JSON.parse(fs.readFileSync('public/cards/'+f)),V=rd('void.json'),db=
 const mk=(a,b,ex=[])=>new Game(db,[{main:[...a,...Array(25).fill('red-019')],extra:ex},{main:[...b,...Array(25).fill('red-019')],extra:[]}],['A','B'],1,{first:0,life:[30,30]});
 const act=(g,p,a)=>{const e=g.submit(p,a);assert(!e,e)},hand=(g,p,c)=>g.P[p].hand.find(u=>u.cid===c),re=g=>{g.P.forEach(P=>{P.cap=P.cost=15});if(g.pending.kind==='main')g.pending.can=g.mainCan(g.pending.player)};
 const put=(g,p,c)=>{re(g);const u=hand(g,p,c);act(g,p,{a:'summon',uid:u.uid,slot:g.P[p].chars.indexOf(null),pos:'atk'});return u};const on=(g,u)=>!!g.find(u.uid);
-// 剩餘生命 1 以下：滿血 2 血不受影響，受傷後可破壞
-let g=mk([n(6),n(2),n(2),n(1)],['noah-002','noah-001']);act(g,0,{a:'end'});let a=put(g,1,'noah-002'),b=put(g,1,'noah-001');a.kw={};b.kw={};act(g,1,{a:'end'});put(g,0,n(2));assert(on(g,a)&&on(g,b));b.dmg=1;put(g,0,n(2));assert(!on(g,b)&&on(g,a));
+// 剩餘生命 2 以下：3 血不受影響，2 血可破壞
+let g=mk([n(6),n(2),n(2),n(1)],['noah-002','noah-001']);act(g,0,{a:'end'});let a=put(g,1,'noah-002'),b=put(g,1,'noah-001');a.kw={};b.kw={};act(g,1,{a:'end'});put(g,0,n(2));assert(on(g,a)&&!on(g,b));
 put(g,0,n(6));assert(!on(g,a));
 // 十六進位制：清掉所有 3 費以下，4 費以上留下
 g=mk([n(8)],['red-019',n(1),n(3),n(5)]);act(g,0,{a:'end'});const L=[n(1),n(3),n(5)].map(c=>put(g,1,c));while(g.pending.player===1&&g.pending.kind==='choose')act(g,1,[g.pending.options[0]]);act(g,1,{a:'end'});put(g,0,n(8));while(g.pending.kind==='choose')act(g,g.pending.player,g.pending.options.slice(0,1));assert(!on(g,L[0])&&!on(g,L[1])&&on(g,L[2]));
