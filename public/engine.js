@@ -170,7 +170,7 @@ export class Game{
       skill:P.skills.includes(null)?P.hand.filter(u=>this.c(u).kind==='skill'&&cost(u)&&this.cond(p,this.c(u).cond)&&(this.c(u).persist||this.usable(p,this.c(u).effects.find(e=>e.when==='play').ops,null))).map(u=>u.uid):[],
       act:[...this.units(p),...P.skills.filter(Boolean)].filter(u=>this.canAct(p,u)).map(u=>u.uid),
       pos:this.units(p).filter(u=>u.since!==this.turn&&!u.turned&&!u.hits).map(u=>u.uid),
-      extra:P.exUsed||!P.ex.includes(null)?[]:P.extra.map(x=>({uid:x.uid,bases:this.exPay(p,x)?P.chars.filter(b=>b&&match(this.c(b),this.c(x).base)).map(b=>b.uid):[]})).filter(x=>x.bases.length),
+      extra:P.exUsed||!P.ex.includes(null)?[]:P.extra.map(x=>({uid:x.uid,bases:this.exPay(p,x)?P.chars.filter(b=>b&&b.since!==this.turn&&match(this.c(b),this.c(x).base)).map(b=>b.uid):[]})).filter(x=>x.bases.length),
       battle:this.turn>1&&this.units(p).some(u=>this.canAttack(u)&&this.targetsOf(p,u).length)}}
   exPay(p,x){const a=this.c(x).pay||{},P=this.P[p];return P.hand.length>=(a.discard||0)&&P.life>(a.life||0)&&P.cost>=(a.cost||0)}
   /* ---------- 流程 ---------- */
